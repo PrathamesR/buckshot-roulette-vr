@@ -1,0 +1,18 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+A1 the numbers (mm) (20, -30, -40) turn into a hand drawn at the glowing hand: left off by 0 mm, right off by 0 mm (want 0 and 0; each of the two is a bit off because the left and the right differ and the result is their mean)
+A2 both controllers held alike (the hand's grip point 2 cm beside, 3 cm below and 6 cm behind the controller): the hands are drawn off by 0 / 0 mm (want 0 / 0), the numbers (20, -30, -40) (want (20, -30, -40): sideways, up, forward in mm; the fixed 20 mm move back is part of the 60)
+B1 the menu opens on the first level: tabs ["game", "options", "vr"] (want [game, options, vr]), the VR options button reads 'VR OPTIONS', page game (want game)
+B2 the first level holds the ordinary options: ["playtest", "practice", "gamemenu", "menu", "quit", "vol", "music", "colorblind", "greyscale"] (want playtest, practice, gamemenu, menu, quit, vol, music, colorblind, greyscale; 142: playtest)
+B3 VR options: opens on look (want look), tabs shown 8 (want 8: with the Dev settings page, iteration 109), the first one is Back at the top: true (want true)
+B4 the VR pages are named plainly: ["DISPLAY", "SIZE & SEAT", "COMFORT", "CONTROLS", "HANDS", "MULTIPLAYER"] (want Display, Size & seat, Comfort, Controls, Hands, Multiplayer)
+B5 Back: first level again: pause_vr false (want false), page game (want game)
+C1 names: e / enter / backspace (want e / enter / backspace); ENTER with no key pressed before: waits false (want false)
+C2 0 ms after E: ENTER waits true (want true), E itself does not wait true (want true); 200 ms after: true (want true); 270 ms after: false (want false)
+C3 pressing ENTER itself starts no wait: true (want true); backspace (any other key) starts one: true (want true)
+C4 laser on ENTER: no key before false (want false), 20 ms after a key true (want true), 320 ms after false (want false); laser on E right after a key is not held back true (want true)
+C5 ENTER touched 20 ms after a key: held back true (want true), the same touch 280 ms later: not held back true (want true)
+C6 the gap is 250 ms (want 250)
+D1 the machine came down by 0.117 m; the letter's put-away keys (outside the machine) moved by the same drop: first (0, -1.538, 0) second (0, -1.538, 0) (want both (0, -1.538, 0)); the key inside the machine unchanged true (want true); the value track (0, -1.538, 0) (want (0, -1.538, 0))
+D2 the letter starts its put-away 0.462 high (want 0.462, the old start lowered by the drop); before the fix 2
+D3 what the animation was found to move: 3 tracks: sheet_par/sheet (moved by (0, -1.538, 0)), mpar/machine/inner (rides with the machine), sheet_par/sheet:position (moved by (0, -1.538, 0))
+D4 the same animation set up again (a new scene): the keys are shifted once, not twice: (0, -1.538, 0) (want (0, -1.538, 0))

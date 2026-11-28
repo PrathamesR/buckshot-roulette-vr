@@ -335,6 +335,9 @@ func _initialize():
 	cen /= 4.0
 	var hit0: int = ii.hit_count
 	vb._adr_hit()
+	var moved0: Vector3 = vb.xr_cam.global_position - head0
+	step.call(40)                                  # (iteration 43) a 0.45 s glide, not a jump
+	print("T0 glide: moved in the first frame ", snappedf(moved0.length(), 0.01), " (want 0)")
 	var moved: Vector3 = vb.xr_cam.global_position - head0
 	var want_m: Vector3 = (cen - head0) * vb.ADR_TP_FRAC; want_m.y = 0.0
 	print("T1 pulse: effect=", ii.hit_count - hit0, " (want 1) moved=", moved.snapped(Vector3.ONE * 0.01), " want ", want_m.snapped(Vector3.ONE * 0.01), " on=", vb.adr_tp_on, " (want true)")
@@ -354,13 +357,17 @@ func _initialize():
 	var pk: Array = vb._titem_pick(im, tgt)
 	print("T5 nearest takeable item is the dealer's: ", pk[0] == dl[0][1], " (want true)")
 	rh.grip_sq = true; step.call(2)
-	print("T6 squeezed: carrying=", vb.item_br != null and str(vb.item_br.get("itemName")), " (want beer) stolen=", vb.steal_held, " (want true) the game was NOT told to use it=", not inter.item_presses.has("beer"), " (want true) back in the seat=", not vb.adr_tp_on, " (want true) counter calls=", im.counter_calls, " (want [false]) walk_off=", vb.walk_off)
+	var wo_now: Vector3 = vb.walk_off
+	step.call(30)
+	print("T6b the glide back ends where you were before the move (iteration 137; was: re-seated): head off by ", snappedf((vb.xr_cam.global_position - head0).length(), 0.01), " (want 0; it was away ", wo_now.length() > 0.5, " on the way)")
+	print("T6 squeezed: carrying=", vb.item_br != null and str(vb.item_br.get("itemName")), " (want beer) stolen=", vb.steal_held, " (want true) the game was NOT told to use it=", not inter.item_presses.has("beer"), " (want true) back in the seat=", not vb.adr_tp_on, " (want true) counter calls=", im.counter_calls, " (want [false])")
 	# put it back: the game's clock runs again and you go to the table again
 	rh.grip_sq = false; step.call(30)
 	print("T7 put back: carrying=", vb.item_br == null, " (want true) counter calls=", im.counter_calls, " (want [false, true]) moves to the table again=", vb.adr_tp_re, " (want true)")
 	free_hands.call()
 	step.call(3)
 	print("T8 again at the table: ", vb.adr_tp_on, " (want true)")
+	step.call(30)                                  # (iteration 43) the glide there takes 0.45 s; the hands move with you
 	# take the beer again and drink it at the mouth: the game's bookkeeping for a stolen item
 	var amt = load("@MOCKS@/mock_amt29.gd").new(); amt.itemName = "beer"
 	ii.amounts.array_amounts[0] = amt

@@ -1,0 +1,11 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+H 1 eyes from 50 cm, one frame: clear=true slid=true (want slid true)
+H 2 eyes from 30 cm below, one frame: clear=true slid=true (want slid true)
+H 3 temple from the right, hand 25 cm out, one frame: clear=true slid=true (want slid true)
+H 4 back of the head from the right front, one frame: clear=true slid=true (want slid true)
+H 5 40 deg off the eyes, hand 22 cm away (the old angle fade let it through), one frame: clear=true slid=true (want slid true)
+H 6 hand beside the cheek, barrel across the face, one frame: clear=true slid=true (want slid true)
+H 7 hand 45 cm ahead, barrel past the head (well to the side): clear=true slid=false (want slid false)
+H 8 forward at the dealer: clear=true slid=false (want slid false)
+H 9 stock end near the face, barrel forward (the head is behind the hand): clear=true slid=false (want slid false)
+H 10 back at the hip: the gun is long again: true

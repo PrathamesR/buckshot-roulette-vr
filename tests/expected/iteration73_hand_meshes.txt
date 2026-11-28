@@ -1,0 +1,11 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+P1 meshes: true (want true) for 12 shapes (want 12) and 4 of 4 item shapes (want all)
+P2 open hand box (m): x -0.04..0.06 y -0.05..0.09 z -0.15..0.05
+P3 left = mirror of right: x -0.06..0.04 (want -0.06..0.04) y,z same: true
+P4 every shape: clockwise outward triangles (as the game draws them) true (want true), vertex normals agree with the triangles true (want true), unit normals true (want true), furthest point 0.15 m (want < 0.25), triangles 938
+P5 the poke point is on the pointing fingertip: 0.005 m away (want < 0.015); left hand's is mirrored: true
+P6 right hand: true shapes all there (want true), 1 shown (want 1: open), placeholder box hidden true (want true)
+P6 left hand: true shapes all there (want true), 1 shown (want 1: open), placeholder box hidden true (want true)
+P7 resting hand shape: relaxed (want relaxed)
+P8 hand closed on an item: fist (want fist)
+P9 fist shape: the fingertips are curled in (index tip z -0.06 vs open -0.15): true

@@ -1,0 +1,9 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+A1 shown with the trigger held: kept true (want true)
+A2 the trigger let go, 0.05 s: still kept (a flicker) true (want true)
+A3 let go 0.11 s: ended true (want true)
+B1 the notice starts to fade in at 2.1 s (want about 2), fully in by 3 s: true (want true)
+B2 it says what: true (want true)
+B3 the answer came: faded out true (want true)
+B4 a 1.5 s wait: no notice true (want true)
+B5 outside a match the waits are cleared: true (want true)

@@ -1,0 +1,11 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+H0 the room opens: true (want true), no file yet so no backup: 0 (want 0)
+H1 opening again with a file makes one dated backup: 1 (want 1), and not a second one when nothing changed: true 1 (want 1)
+H2 the button says Reset item (want Reset item)
+H3 one press only arms it: Press again! (want Press again!), the grip is still there: true (want true)
+H4 after a few seconds it disarms: Reset item (want Reset item)
+H5 the second press resets: pos (0.005, 0.0055, 0.04) (want the game's gun grip (0.005, 0.0055, 0.04)), the file has no shotgun now: true (want true), a dated backup holding the old grip exists (the one from opening the room was already the same, so no second copy): true (want true), the button says Undo reset (want Undo reset)
+H6 undo brings it back: pos (0.02, -0.03, 0.01) (want (0.02, -0.03, 0.01)) rot (10, 20, 30) (want (10, 20, 30)), the file has it again: true (want true), the button says Reset item (want Reset item)
+H7 another item: the half-done reset does not carry over: Reset item (want Reset item)
+H8 and back on the shotgun the press has been dropped with the switch: normal (want normal)
+H9 the backups are limited to 30: 30 (want 30), the oldest ones went: true (want true), the new one stays: true (want true)

@@ -1,0 +1,5 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+F1 vertices moved (the middle finger only): true (want true; 85)
+F2 the fingertip rose by mm: 34 (want ~34)
+F3 middle finger bends (deg): 16 9 (want 16 9; was 31 16)
+F4 the left hand is its mirror: true (want true)

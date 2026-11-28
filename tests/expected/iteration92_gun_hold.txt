@@ -1,0 +1,5 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+G1 the gun is in the hand: state 1
+G2 hand open over the gun's place with an item in the other hand: state 0
+G3 trigger pulled, the game's animation moves its pump: the copy stays put: true
+G4 after the bang the copy follows its original again: true

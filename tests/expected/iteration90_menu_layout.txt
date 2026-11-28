@@ -1,0 +1,6 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+L1 pause menu: 29 rows, texts reaching a control or the line under the row: 0 (want 0)
+L2 pause menu: texts that do not fit their place on any page: 0 (want 0)
+L3 a long text on the room button still fits: true (want true), its font got smaller: true (want true)
+L4 grip room: 1 (want 1: more than a hundred texts checked), texts that do not fit: 0 (want 0)
+L5 a long room text is fitted: true (want true), smaller than 22: true (want true)

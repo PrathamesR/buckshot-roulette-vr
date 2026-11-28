@@ -1,0 +1,8 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+O1 Options page in single player: ["menu", "playtest:0", "playtest:1", "practice", "quit", "recenter", "resume"]; in a match: 8 buttons, with the game-menu button: true (want true), without it in single player: true (want true)
+O2 colour-blind mode: globals=true (want true) file=true (want true) the other keys kept=true (want true)
+O3 music off: globals=false (want false) the text reads: OFF
+O4 volume lower: 1 -> 0.95 (want 0.05 lower), saved 0.95 (want the same)
+O5 panel in a match: laser off false (want false), MP laser on true (want true), the game's screen up true (want true), in single player true (want true)
+O6 learnt jammer volume 258.9 cm3 (want 258.9), a match item 0.7 of it is taken to x1.43 (want 1.43), far smaller: x10 (want 10: no limit now), the same size: x1 (want 1)
+O7 shell in the magnifier: single player is 0.8 of the match one (want 0.8)

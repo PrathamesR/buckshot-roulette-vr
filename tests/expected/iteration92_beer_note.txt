@@ -1,0 +1,7 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+N1 a shut can just taken, held out at arm's length: the note was asked for 10 of 10 frames (want 10), it stands 0.55 m from the eyes (want 0.55), in front=true (want true), text=OPEN THE PULL TAB FIRST / PINCH IT WITH YOUR OTHER HAND AND LIFT
+N2 nine seconds on, the can still out at arm's length: asked for 0 of 10 frames (want 0)
+N3 nine seconds on, the can 20 cm below the mouth: asked for 10 of 10 frames (want 10)
+N3b (93) the tutorial messages are off: asked for 0 of 10 frames (want 0)
+N3c (93) back on: asked for 10 of 10 frames (want 10), the beer word is new true (want true)
+N4 an OPEN can just taken: the note is not asked for (0 of 10 frames, want 0)

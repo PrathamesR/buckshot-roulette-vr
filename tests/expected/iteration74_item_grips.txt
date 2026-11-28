@@ -1,0 +1,7 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+G1 hand look cycle from dark: ["1", "2", "flat", "0"] (want [1, 2, flat, 0])
+G2 lit skin gain for the light tone: 1.8 (want 1.8) shader has dirt: true (want true)
+G3 item grips (9) use hand shapes that exist: true (want true) []
+G4 one grip at any size (factor 1 at the single-player size, 1.25 at 0.8 of it): ["beer true true 1.25", "cigarettes true true 1.25", "expired medicine true true 1.25", "handcuffs true true 1.25", "magnifying glass true true 1.25", "adrenaline true true 1.25", "handsaw true true 1.25", "inverter true true 1.25", "burner phone true true 1.25"] (want true true 1.25 each)
+G5 an item with no fitted grip gets none: true (want true)
+G6 the item hand's shape: true (want true), the other hand: fist (want fist)

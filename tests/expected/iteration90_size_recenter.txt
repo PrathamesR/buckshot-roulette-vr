@@ -1,0 +1,13 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+Z1 a step of the size asks for a re-seat: true (want true), it will turn you to face the table: true (want true)
+Z2 not before the size has settled: still pending true (want true)
+Z3 settled: re-seated true (want true), the head is on the seat (0 off), facing the table: true (want true)
+Z4 from the pause menu: pending true (want true), keeps your facing true (want true)
+Z5 the head is on the seat (0 off), the rig did not turn: true (want true)
+Z6 a pending full re-seat stays full: true (want true)
+Z7 after it the flag is clear: true (want true), nothing pending true (want true)
+Z8 looking straight down: the rig keeps its turn true (want true)
+Z9 the gesture's end asks for a re-seat: true (want true), facing the table afterwards: true (want true), the gesture is over: true (want true)
+Z10 re-seated, facing the table: true (want true)
+Z11 the reset asks for a re-seat: true (want true)
+Z12 during the door kick the re-seat keeps you where you stand: true (want true)

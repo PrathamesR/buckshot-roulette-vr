@@ -18,6 +18,7 @@ func mk_item(spawn: Node3D, nm: String, pos: Vector3, msize: Vector3, moff: Vect
 	return [par, b]
 func _initialize():
 	vb = load("@MOD@").new()
+	vb.dealer_hand_items = true                      # (96) the dealer-hand hold is off by default now; this suite is about that code
 	root.add_child(vb); vb.set_process(false); vb.set_physics_process(false)
 	vb.fx_root = Node3D.new(); root.add_child(vb.fx_root)
 	vb._make_gun_label(); vb._make_hint_label(); vb._make_ring()
@@ -211,6 +212,7 @@ func _initialize():
 	var et1 := ea.add_track(Animation.TYPE_METHOD); ea.track_set_path(et1, NodePath("shell parent_ejecting player side/shell eject manager")); ea.track_insert_key(et1, 1.6, {"method": "BeerEjection_player", "args": []})
 	var et2 := ea.add_track(Animation.TYPE_AUDIO); ea.track_set_path(et2, NodePath("rack shotgun")); ea.audio_track_insert_key(et2, 1.0, wav)
 	var et3 := ea.add_track(Animation.TYPE_VALUE); ea.track_set_path(et3, NodePath("shotgun main parent:visible")); ea.track_insert_key(et3, 0.0, true)
+	var et4 := ea.add_track(Animation.TYPE_VALUE); ea.track_set_path(et4, NodePath("shotgun main parent/shotgun-forearm_003:position")); ea.track_insert_key(et4, 0.0, Vector3.ZERO)      # (91) the animation's own pump stroke
 	alib.add_animation("player eject shell", ea); an.add_animation_library("", alib)
 	sg.animator_shotgun = an
 	var cases := [["blank at yourself, 2 shells left", "self", false, false, 3, true], ["live at yourself", "self", true, false, 3, false], ["blank at the dealer", "dealer", false, false, 3, false], ["blank at yourself, barrel cut", "self", false, true, 3, false], ["blank at yourself, last shell", "self", false, false, 1, false]]
@@ -253,12 +255,12 @@ func _initialize():
 	sg.collider_shotgun.collision_layer = 0
 	sg.speaker_blank.playing = true; step.call(3); sg.speaker_blank.playing = false
 	an.play("player eject shell"); step.call(3)
-	print("R0 kept gun: the game's shell+rack tracks off=", (not ea.track_is_enabled(0)) and (not ea.track_is_enabled(1)) and ea.track_is_enabled(2), " (want true) held-back count=", vb.gun_trk_off.size(), " (want 2)")
+	print("R0 kept gun: the game's shell+rack tracks off=", (not ea.track_is_enabled(0)) and (not ea.track_is_enabled(1)) and ea.track_is_enabled(2), " (want true) held-back count=", vb.gun_trk_off.size(), " (want 3)  its pump stroke off=", not ea.track_is_enabled(3), " (want true)")
 	an.seek(1.7, true); step.call(3)
 	print("R0b after 1.6 s: shell booked=", vb.gun_eject_done, " (want true) game's ejection called=", em.count, " (want 1) sequence left=", spw.sequenceArray.size(), " (want 2) shell shown=", holder.visible, " (want false) pending=", vb.gun_shell_pending, " (want true)")
 	an.play("player place on table after eject"); step.call(3)
 	vb.gun_after = 2.0; sg.collider_shotgun.collision_layer = 1; step.call(3)
-	print("R0c tracks back on=", ea.track_is_enabled(0) and ea.track_is_enabled(1), " (want true) trk anim cleared=", vb.gun_trk_anim == null, " (want true)")
+	print("R0c tracks back on=", ea.track_is_enabled(0) and ea.track_is_enabled(1) and ea.track_is_enabled(3), " (want true) trk anim cleared=", vb.gun_trk_anim == null, " (want true)")
 	print("R1 kept: state=", vb.gun_state, " (want 1) need rack=", vb.gun_need_rack, " (want true)")
 	vb.gun_aim = "dealer"; vb.gun_locked = true; inter.iw.clear()
 	vb._gun_trigger(rh)

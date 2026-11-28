@@ -1,0 +1,9 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+Q1 saw at 40 deg: frame half sizes 2.6 x 0.55 (want 2.6 x 0.55: the saw's own outline) long side along the saw: off by 0 deg (want 0)
+Q2 frame middle on the saw's middle: true (want true)
+Q3 drawn frame: verts=36 reaches 0.01 past the saw's end (want under 0.15; the old frame added 0.3 and was not turned)
+Q4 other items keep the plain frame: true (want true)
+H1 saw: the handle's blade end points (0, 0.57, -0.82) (want (0, 0.57, -0.82): forward and up, through the fist at a slant) its back (0, 0.82, 0.57) (want (0, 0.82, 0.57): up, teeth down)
+H2 medicine: its back end is 9.7 cm behind the fist's middle (iteration 74: the fitted grip lays the box flat in the hand, its back end at the base of the palm: want 8 to 11), its front end 17.3 cm ahead of the grip; sideways shift -5 mm (want -5)
+H3 left hand: sideways shift 5 mm (want 5: the mirror image of the right hand's -5, from the fist's middle)
+H4 inverter in the hand: 0.9 of its table size (want 0.9)

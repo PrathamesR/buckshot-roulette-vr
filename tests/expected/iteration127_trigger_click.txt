@@ -1,0 +1,4 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+B1 menu: trigger pulled -> a UI click starts: true (want true)
+B2 menu: trigger let go -> released: true (want true)
+B3 menu: a second pull clicks again: true (want true)

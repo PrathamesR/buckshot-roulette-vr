@@ -1,0 +1,14 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+F1 just taken: the note was asked for 29 of 30 frames (want 29 or 30), it stands 0.55 m from the eyes (want 0.55), in front=true (want true), text=OPEN THE CAP FIRST / TWIST IT WITH YOUR OTHER HAND
+F2 ten seconds on, the bottle out at arm's length: asked for 0 of 10 frames (want 0) (before that 22 of 40 frames at 0.25 s, want 22: the first six seconds)
+F3 the bottle 30 cm from the mouth: asked for 20 of 20 frames (want 20), swallowed=false (want false)
+F3b (93) the tutorial messages are off: asked for 0 of 10 frames (want 0)
+F3c (93) back on: asked for 10 of 10 frames (want 10), the pill word is new true (want true)
+F4 a filling: filler=true (want true) tablets under the rim=28 (want 28) heap=46 (want 46) heap shown while shut=false (want false) widest 0.85 <= 1.02=true (want true) highest 3.93 above the rim 3.56=true (want true)
+F5 the left hand has taken the cap: state=1 (want 1), the hand is 0.056 m from the middle of the cap (want under 0.1) and 0.124 m from the controller (want over 0.01: it is on the cap)
+F6 the controller moves 6 cm: the hand stays on the cap (its place on the cap changed by 0 cap units, want 0), state=1 (want 1)
+F7 the wrist turns the cap 0.9 rad (want about 0.9): the hand turns with it (place on the cap changed by 0, want 0; turn difference 0 rad, want 0)
+F8 the controller 60 cm from the cap: it let go, state=0 (want 0), the hand is free=true (want true), nothing keeps the hand on the cap=true (want true)
+F9 turned off: open=true (want true) state=2 (want 2)
+F10 the cap is in the hand: the hand is on the controller (0 m off, want 0) and the cap on its grip (0 m off, want 0); heap shown=true (want true); the note (asked for in 0 of 5 frames, want 0)
+F11 the cap is let go of: nothing keeps the hand on the cap=true (want true), state=3 (want 3), hand free=true (want true) (the next frame's own reset puts the hand back on the controller; not run here)

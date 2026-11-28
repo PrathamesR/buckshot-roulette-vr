@@ -1,0 +1,9 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+K0 the room opens (in a paused game tree): true (want true), tree paused true (want true)
+K1 a click on the hand saw: it is on the bench true (want true), the room is open true (want true)
+K2 the press on Leave: the room is closed true (want true), tree paused false (want false)
+K3 next visit, a click on the paper: it is on the bench true (want true), the room is open true (want true)
+K4 released off the panel: no press is open true (want true)
+K5 then a click on the paper is a click on the paper: true (want true), the room is open true (want true)
+K6 leaving by the button twice and clicking an item each time: the gun is on the bench true (want true), the room is open true (want true)
+K7 two presses without a release: no error, the room is open true (want true)

@@ -1,0 +1,7 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+V1 saw state: closed '' (want ''), open 'open' (want open), another item '' (want '')
+V2 grips: plain 0.01 (want 0.01), open 0.03 (want 0.03), an item with none true (want true), open without its own 0.01 (want 0.01)
+V3 a new state grip starts as the plain one: pos 0.01 (want 0.01), is default true (want true); after a change false (want false)
+V4 after saving and loading (140: + the built-in burner phone~open and pill cap): plain 0.01 (want 0.01), open 0.03 (want 0.03), sections ["handsaw", "handsaw~open", "pill cap", "burner phone~open"]
+V5 the saw opens in the hand: no jump at the start 0 mm (want 0), halfway 10 mm (want between 0 and 20), at the end 20 mm (want 20 = 0.03 - 0.01), state 'open' (want open)
+V6 back to the plain grip: 0 mm from the start (want 0), state '' (want '')

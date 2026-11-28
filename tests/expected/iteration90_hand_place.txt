@@ -1,0 +1,18 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+H0 the panel is taller ((760, 560)) and has the new buttons: true (want true), the hand starts where the main grip holds it, 3.5 cm ahead of the neck (want about 3.5), label: hand 3 cm ahead of the stock's neck
+H1 a second-hand grip may have the gun's neck 30 cm from the hand: pos.z 0.3 (want 0.3)
+H2 the main grip is still held to 12 cm: pos.z 0.12 (want 0.12)
+H3 saved and read back: the spot keeps its 45 cm: pos.z 0.45 (want 0.45)
+H4 position steps on a second-hand grip: big 0.01 (want 0.01), small 0.002 (want 0.002)
+H5 the hand is put where the right controller is: the gun stands in the hand as the controller stood on it: true (want true), grip is set: true (want true), side right (want right)
+H6 the label tells where: hand 44 cm ahead of the stock's neck (about 44 cm ahead of the neck; 44 cm)
+H7 the barrel along the controller's forward means no extra turn: 0 deg (want 0)
+H8 the game finds the spot's grip for the right hand: true (want true), its hand is on the gun where the controller was: true (want true) (0 units apart)
+H9 a controller far from the gun changes nothing: true (want true), label: too far from the gun: bring the controller onto it
+H10 an untracked free controller changes nothing: true (want true), label: the free controller is not tracked: hold it near the gun
+H11 hand ahead / back: +1 cm (want 1), then -2 cm for two presses (want 2), small step +0.2 cm (want 0.2)
+H12 the hand's turn did not change: true (want true)
+H13 with the left controller the left hand's own grip is edited: side left (want left), the gun stands in the mirrored hand as held: true (want true)
+H14 the right hand's grip of the spot did not move: true (want true), the left has its own: true (want true)
+H15 the left hand's grip of the spot in the game: 1 (want 1), its hand is on the gun where the left controller was: true (want true)
+H16 the whole hand + gun rows do not change the second hand's place: true (want true)

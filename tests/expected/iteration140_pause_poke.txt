@@ -1,0 +1,14 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+P1 the tip 20 cm away: the finger is not at the menu: false (want false)
+P2 4 cm in front: at the menu true, points true, hovered px (600, 400) (want true true (600, 400)), not pressed true
+P3 touching: pressed true (want true)
+P4 out again: released true (want true)
+P5 the hand holding the menu does not press it: false (want false)
+M1 DEV page: ["room"] (want [room]); trigani on Controls, monitor on Display, no Letter brightness: items look false (want items look false)
+G1 no saved grips: the open phone has the built-in grip: true (want true); the closed phone has none: true (want true)
+G2 Reset goes back to it: true (want true)
+G3 the built-in grip is not written to the file: true (want true)
+G4 changed in the room: it is saved: true (want true)
+C1 the pill cap's built-in grip, both hands: right adj[10] 0.76 (want 0.76), left rot (-20.7619, -15.0645, -124.208) (want (-20.7619, -15.0645, -124.208))
+C2 unchanged it is not written: true (want true)
+C3 Reset of the left hand: back to the built-in left grip: true (want true), no grip inside the grip: true (want true)

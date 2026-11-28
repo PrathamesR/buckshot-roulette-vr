@@ -206,7 +206,7 @@ func _initialize():
 	var vis_ok: bool = (lh.visual.global_transform.origin - (vb.gun_prop.global_transform * vb.gun_sup_rel).origin).length() < 0.001
 	print("S7 the hand still sits on the gun: ", vis_ok, " (want true)")
 	# let go
-	lh.grip_sq = false; step.call(4)
+	lh.grip_sq = false; step.call(30)      # (iteration 40) the holding hand lets go after 0.4 s of open grip
 	print("S8 let go: sup=", vb.gun_sup_hand, " (want null) holding=", lh.holding, " (want false) gun state=", vb.gun_state, " (want 1)")
 	for i in 40:
 		step.call(1)

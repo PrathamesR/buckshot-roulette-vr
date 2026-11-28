@@ -1,0 +1,7 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+Q0 the saw-like model is made: true (want true), saved true (want true)
+Q1 the room opens: true (want true), the state is an entry: true (want true)
+Q2 the state on the bench: the blade is 2.649 (want 2.649), the plain one 0 (want 0), the item name handsaw (want handsaw), the grip is handsaw~open (want handsaw~open)
+Q3 the hold is worked out on the closed saw: same box as the plain entry true (want true)
+Q4 grips (140: + the built-in burner phone~open and pill cap): ["handsaw~open", "pill cap", "burner phone~open"] plain pos none (want none: the plain grip is untouched), open pos (0.02, 0, 0)
+Q5 held in the room: the blade stays open true (want true), editing handsaw~open (want handsaw~open), the hold box is the closed one true (want true)

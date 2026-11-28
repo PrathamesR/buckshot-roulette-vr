@@ -1,0 +1,7 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+L1 315 lifts (9 items x 7 world sizes x 5 slot sizes) are all held at the grip size: true (want true), the worst volume is off by 0 % (want 0 to 3), too big or small: []
+L2 match off: a glass from a 1.8 slot is held at 1.8 (want 1.8)
+L3 the grip factor for a 1.8 slot at the normal world size: 0.5 (want 0.5, not the old limit 0.8)
+L4 the item's size while it glides: start 1.8 (want 1.8), half way 1.35 (want between 0.9 and 1.8: true), end 0.9 (want 0.9)
+L5 the hand holding the item is at the world scale: 1 (want 1)
+L6 a match brings a learnt item to its size from 0.2 to 4 times: true (want true) [5, 2, 1, 0.5, 0.25]

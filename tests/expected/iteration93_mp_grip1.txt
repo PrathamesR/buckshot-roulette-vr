@@ -1,0 +1,3 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+G1 single player, a hand at the pump: left to the pump true (want true)
+G2 in a multiplayer match: the hand may take the grip there: near-pump false (want false)

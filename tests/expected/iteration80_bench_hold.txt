@@ -1,0 +1,11 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+B0 the room opens: true (want true)
+B1 cigarettes (mm: hold vs bench, bench before vs after the hold; right/right, left/left, left bench after a right hold, right bench after a left hold): [[0, 0], [0, 0], [0, 0], [0, 0]] (want all 0)
+B1 expired medicine (mm: hold vs bench, bench before vs after the hold; right/right, left/left, left bench after a right hold, right bench after a left hold): [[0, 0], [0, 0], [0, 0], [0, 0]] (want all 0)
+B1 handcuffs (mm: hold vs bench, bench before vs after the hold; right/right, left/left, left bench after a right hold, right bench after a left hold): [[0, 0], [0, 0], [0, 0], [0, 0]] (want all 0)
+B1 beer (mm: hold vs bench, bench before vs after the hold; right/right, left/left, left bench after a right hold, right bench after a left hold): [[0, 0], [0, 0], [0, 0], [0, 0]] (want all 0)
+B1 magnifying glass (mm: hold vs bench, bench before vs after the hold; right/right, left/left, left bench after a right hold, right bench after a left hold): [[0, 0], [0, 0], [0, 0], [0, 0]] (want all 0)
+B1 adrenaline (mm: hold vs bench, bench before vs after the hold; right/right, left/left, left bench after a right hold, right bench after a left hold): [[0, 0], [0, 0], [0, 0], [0, 0]] (want all 0)
+B1 handsaw (mm: hold vs bench, bench before vs after the hold; right/right, left/left, left bench after a right hold, right bench after a left hold): [[0, 0], [0, 0], [0, 0], [0, 0]] (want all 0)
+B1 paper (mm: hold vs bench, bench before vs after the hold; right/right, left/left, left bench after a right hold, right bench after a left hold): [[0, 0], [0, 0], [0, 0], [0, 0]] (want all 0)
+B1 shotgun (mm: hold vs bench, bench before vs after the hold; right/right, left/left, left bench after a right hold, right bench after a left hold): [[0, 0], [0, 0], [0, 0], [0, 0]] (want all 0)

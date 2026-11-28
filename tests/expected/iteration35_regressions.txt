@@ -11,24 +11,24 @@ B3 other hand took the pump: rit_hand=true (want true) DBG rit=beer_rack rit_t=0
 B4 pump pulled with the gun in the other hand: pulled=true (note: depends on the mock gun's pump axis)
 B5 during the pause after racking: gun state=0 (want 0)
 B6 while the pump is being pulled on the table: gun state=0 (want 0)
-S1 saw: carried=true item axis forward=(-1, 0, 0) (want -1,0,0) grasp frac x=0.82 (want 0.82)
+S1 saw: carried=true item axis forward=(-0.82, 0, -0.57) (want -0.82,0,-0.57) grasp frac x=0.74 (want 0.74)
 I1 inverter, dial on the +x half: carried=true forward=(1, 0, 0) (want 1,0,0) grasp frac x=0.12 (want 0.12: the end away from the dial)
-I2 dial on the -x half: forward=(-1, 0, 0) (want -1,0,0) grasp frac x=0.88 (want 0.88)
+I2 dial on the -x half: forward=(-1, 0, 0) (want -0.82,0,-0.57) grasp frac x=0.88 (want 0.88)
 I2z before squeeze: lh.holding=false item_hand=right inv_hand=<null> gun_state=0 dist=0
 I2y frame 0 lh.holding=true inv_hand=<RefCounted> rit_hand2=true angle=0
 I2y frame 1 lh.holding=true inv_hand=<RefCounted> rit_hand2=true angle=0
 I2y frame 2 lh.holding=true inv_hand=<RefCounted> rit_hand2=true angle=0
 I3a item hand=right
 I3 dial taken: true (want true) DBG inv_hand=<RefCounted> rit_hand2=true angle=0 item_t=1.096 down=true sq=true zone=rit dial=true carried=true lh.holding=true was_active=true dist=0
-I4 hand moved 1.5 away: the hand's visual sits on the dial point: off by 0 (want 0)
+I4 hand moved 1.5 away: the hand's visual sits on the dial point (iteration 71: the point between thumb and index): off by 0 (want 0) knob hand=true (want true)
 K00 DBG cig-to-mouth dist after the move: 0 m (limit 0.12)
 K0 DBG state=0 cig=false carried=false rit_t 0 name=cigarettes hint 
 K1 open pack held so that the cigarette is at the mouth: smoked=true (want true) burning=true
-P1 god form just came up: nothing yet, kind='' (want empty) seen timer started=true (want true)
-P2 after a second: kind=god (want god) original hidden=1 (want 1) copy=true slowed=0.02 (want 0.02)
-P3 floating in front: distance to head=3.19 m (want ~0.43) front faces you=1 (want ~1) longest side=0.15 .. 0.23 m
+P1 god form just came up: the copy is there at once (no waiting for the game's rise), kind='god' (want god) original hidden=1 (want 1) copy=true game clock still normal=1 (want 1)
+P2 after a second: kind=god (want god) slowed=0.02 (want 0.02)
+P3 floating in front: distance to head=3.14 m (want ~0.43) front faces you=0.72 (want ~1) longest side=0.15 .. 0.23 m
 P4 taken: hand=true (want true) holding=true (want true)
-P5 in the fist: paper centre 0.095 m from the hand (want about 0.04+half a sheet), hand y=1.4
+P5 in the fist: paper centre 0.143 m from the hand (want about 0.04+half a sheet), hand y=1.4
 P5b god letter rigid in the hand: after turning the hand 90/35 deg the letter turned with it: angle diff=0 deg (want ~0) centre moved in the hand frame=0 m (want ~0)
 P6 hand opened: kind='' (want empty) time back to normal=1 (want 1) hand free=true fx entries=2
 P7 nobody takes it: ended=false (want true) time=0.02 (want 1)

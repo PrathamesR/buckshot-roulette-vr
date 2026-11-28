@@ -1,0 +1,17 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+L1 euler angles and back: the turns are the same true (want true)
+L2 the shotgun's grip is straight: 0 deg off (want 0), the grip itself is still the game's gun grip true (want true), the paper has no whole turn true (want true)
+L3 the room opens on it: 0 deg off (want 0), nothing saved: true (want true)
+L3b the panel says so: barrel is 0.0 deg off straight ahead, row text -16.8 deg / -5 mm, the buttons work true (want true)
+L4 pitch row: fine step 0.5 deg (want 0.5), then coarse 2 (want 2), yaw -0.5 (want -0.5), roll 0.5 (want 0.5)
+L5 position rows (a step is 1 mm, rounded to a tenth): forward true (want true), up true (want true), to the palm true (want true), the row shows -14.3 deg
+L6 the barrel was 2.63 deg off, now 0 (want 0); the gun's grip point moved 0 mm (want 0); the game pose has 4 parts (want 4), A*T off 0 deg (want 0)
+L7 the barrel is 0 deg off after turning the grip and straightening (want 0); the hand the game draws is moved like the room's bench: the largest difference 0 mm (want 0)
+L8 the left hand: the grip point is the mirror image true (want true), the barrel direction is the mirror image true (want true), straight 0 deg off (want 0)
+L9 saved with the whole turn: true (want true); read back the same: true (want true), straight 0 deg off (want 0)
+L10 an older saved grip: it has no whole turn true (want true), it pointed 22.27 deg off (want about 22), now 0 (want 0)
+L11 the paper: the rows show +0.5 deg (want +0.5 deg), a press turns the whole palm true (want true), the gun's buttons are off true (want true), the label says (Straighten gun and the aim line are for the shotgun)
+L12 the aim line is shown true (want true), along the controller's forward direction true (want true), through the muzzle 0 (want 0)
+L13 the button switches it: shown false (want false), the button says Aim line: off
+L14 on the paper there is no line: true (want true)
+L15 straightened: the barrel on the bench points 1.9 deg from the controller's forward direction (the model's barrel line leans a little from the neck: want under 4)

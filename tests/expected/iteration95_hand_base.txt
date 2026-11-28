@@ -1,0 +1,9 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+B1 the baked hand meshes are found: true (want true)
+B2 the fist's middle was ahead of the grip point (vertices -20 mm, surface -18 mm; -z is forward): true (want true)
+B3 moved back by the fixed amount the middle lands on the grip point: vertices 0 mm, surface 2 mm, both within 3 mm: true (want true)
+B4 both hands move back along their own forward by the fixed amount: right 20 mm (want 20), left 20 mm (want 20), no sideways or up drift: true (want true)
+B5 hand room +4 mm on top: moved back 16 mm (want 16)
+B6 hand room -6 mm on top: moved back 26 mm (want 26)
+B7 world scale 2: moved back twice as far: 40 mm (want 40)
+B8 the hand's visual stays at the grip frame's origin (it is carried by the grip frame): true (want true)

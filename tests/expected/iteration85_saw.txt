@@ -1,0 +1,3 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+W1 the blade with its teeth toward the barrel catches: true (want true)
+W2 the blade with its smooth edge toward the barrel does not: true (want true)

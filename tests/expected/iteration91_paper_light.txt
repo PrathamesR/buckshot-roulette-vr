@@ -1,0 +1,9 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+L1 the copy has its own material and sees the lights: materials=1 (want 1) lights=2 (want 2) screen tone 0.85 (want 0.85) graded unshaded both-sided shader true (want true) listed for the grading updates 1 (want 1)
+L2 the first reading is the full light: k=1 (want 1) dim 1 (want 1)
+L3 the game dims its light to 40 %: k=0.53 (want 0.53: 22 % + 78 % of the 40 %) dim 0.53 (want about 0.53)
+L4 the light is out: k=0.22 (want 0.22, never black) dim 0.22 (want about 0.22)
+L5 the light is back: k=1 (want 1)
+L6 a frame later the reading is not retaken yet: k=1 (want 1)
+L7 then it follows: k=0.53 (want 0.53)
+L8 no light known: k=1 (want 1)

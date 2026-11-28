@@ -1,0 +1,7 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+T1 default letter brightness 0.85 (want 0.85), the material has the paper's texture true (want true), tone 0.85 (want 0.85)
+T2 the grading of the game is given to the letter shader: 1.49 0.8 0.26 (want 1.49 0.8 0.26), ACES 1 (want 1)
+T3 the tone moves the letter at once: tone 0.5 (want 0.5); no slider in the menu: true (want true)
+T4 saved and loaded again: true 0.5 (want true 0.5)
+T5 limits: 1 (want 1) and 0.3 (want 0.3)
+T6 the shader is unshaded, both sides, and takes the grading out (contrast, saturation, brightness, ACES): true (want true)

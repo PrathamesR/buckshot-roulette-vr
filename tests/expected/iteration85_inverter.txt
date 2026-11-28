@@ -1,0 +1,5 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+Y1 the dial is taken: hand=true (want true)
+Y2 the dial ends about as far as the hand turned it, times the gain (within 12 %): true (want true)
+Y3 the dial's frame-to-frame jerk is below the noise: true (want true)
+Y4 one tracking glitch (0.9 rad in one frame) moves the dial by at most 0.3 rad: true (want true)

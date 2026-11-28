@@ -1,0 +1,8 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+M1 the room opens: true (want true), grips saved for 5 items (want 5: 3 + the built-in burner phone~open and pill cap, 140)
+M2 the hand shape is a baked one for every row: [true, true, true, true] (want [true, true, true, true]); the item is 1 times its real size: [1, 1, 1, 1] (want [1, 1, 1, 1]); the bench hand is drawn: [true, true, true, true] (want [true, true, true, true])
+M3 an unknown hand shape: the inverter still stands at 1 times its size (want 1)
+M4 taken in the hand (true, want true) and put back: the inverter is 1 times its size (want 1), the shape fist (want fist), the bench hand is baked: true (want true)
+M5 small world: the phone is 1 times its size (want 1), the hand shape fist (want fist)
+N1 the lobby's VHS overlay is hidden: true (want true), the other shader and a plain rectangle stay: true (want true), found 1 (want 1)
+N2 a tutorial file without a 'seen' section: single player has seen 0 (want 0), multiplayer ["beer_tab"] (want [beer_tab])

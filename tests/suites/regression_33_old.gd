@@ -30,6 +30,7 @@ func _initialize():
 	vb.cur_scene = scene
 	inter = load("@MOCKS@/mock_inter23.gd").new(); scene.add_child(inter); vb.interaction = inter
 	vb.regime_big = true; vb.world_scale = 13.2; vb.mode = "table"; vb.walk_to_table = false
+	vb.grip_size_match = false      # (75) the mock items are not the game's real sizes: no size match to the single-player box
 	var ws := 13.2
 	for h in [vb.left_hand, vb.right_hand]:
 		h.was_active = true; h.holding = false
@@ -193,7 +194,8 @@ func _initialize():
 	for i in 9:
 		th += 0.1
 		put_reach.call(lh, arc_at.call(pivot, uu, vv, th, 0.06)); step.call(1)
-	print("X4 swept ", snappedf(th, 0.1), " rad around the dial: angle=", snappedf(vb.inv_angle, 0.01), " (want 0.9) dial turned by ", snappedf(dial.rotation.y - vb.inv_rest, 0.01), " (want 0.9*pi/1.07) seq untouched=", spw.sequenceArray == ["live", "blank", "live"], " (want true)")
+	step.call(15)     # (iteration 85) the dial follows the hand with a short lag: let it catch up
+	print("X4 swept ", snappedf(th, 0.1), " rad around the dial: angle=", snappedf(vb.inv_angle, 0.01), " (want 0.9) dial turned by ", snappedf(dial.rotation.y - vb.inv_rest, 0.01), " (want 0.9: iteration 43, the dial turns as far as the hand) seq untouched=", spw.sequenceArray == ["live", "blank", "live"], " (want true)")
 	lh.grip_sq = false; step.call(2)
 	var hand_free_i: bool = not lh.holding and vb.inv_hand == null
 	step.call(30)
@@ -243,22 +245,26 @@ func _initialize():
 	rh.grip_sq = true; step.call(2); step.call(20)
 	axis = (dial3.get_parent() as Node3D).global_transform.basis.y.normalized()
 	pivot = dial3.global_position
+	var al3: Vector3 = vb.INV_PINCH_AT
+	al3.x = -al3.x                                 # (87) the left hand turns the dial about its own palm -> pinch axis
+	al3 = al3.normalized()
 	var tw_grip = func(theta: float):
-		var rb := Basis(axis, theta)
+		var rb := Basis(al3, theta)
 		lh.grip.global_transform = Transform3D(rb, pivot - rb * reach_off)
 	tw_grip.call(0.0); lh.grip_sq = false; step.call(3); lh.grip_sq = true; step.call(2)
 	var taken3: bool = vb.inv_hand == lh
 	th = 0.0
 	for i in 9:
-		th += 0.1
+		th += 0.07
 		tw_grip.call(th); step.call(1)
+	step.call(15)     # (iteration 85) the dial follows the hand with a short lag
 	var ang_tw: float = vb.inv_angle
 	for i in 30:
 		th += 0.1
 		tw_grip.call(th); step.call(1)
 		if vb.item_br == null:
 			break
-	print("X8 only twisting the hand at the dial: taken=", taken3, " (want true) after 0.9 rad: angle=", snappedf(ang_tw, 0.01), " (want 0.9) finished=", vb.item_br == null, " (want true) seq=", spw.sequenceArray, " (want [blank, blank, live])")
+	print("X8 only twisting the hand at the dial: taken=", taken3, " (want true) after 0.63 rad: angle=", snappedf(absf(ang_tw), 0.01), " (want ", snappedf(0.63 * vb.INV_GAIN, 0.01), ") finished=", vb.item_br == null, " (want true) seq=", spw.sequenceArray, " (want [blank, blank, live])")
 	free_hands.call()
 	# the hand version is not possible: the old way (a model without a dial; no shells)
 	var invb = mk_item(spawn, "inverter", Vector3(4.0, 0.0, -6), Vector3(2.89, 0.35, 1.68), Vector3(0, -0.1, 0))

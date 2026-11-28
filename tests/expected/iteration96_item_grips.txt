@@ -1,0 +1,9 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+K1 the room opens: true (want true), 18 item buttons (want 18), the inverter row true and the phone row true (want true, true), greyed-out buttons: [] (want [])
+K2 the phone on the bench: grip burner phone (want burner phone), hand shape fist (want fist), can be tuned: true (want true), a hold for each hand: true (want true), the bench has no hand holding it: true (want true)
+K3 the bench's left hold = the game's left hold: true (want true); a plain mirror of the right hold would be different: true (want true)
+K4 the phone grip is saved and read back: true (want true), keys ["burner phone", "pill cap", "burner phone~open"] (want [burner phone] + the built-in burner phone~open and pill cap, 140), the position (0, 0, 0.01) (want (0, 0, 0.01))
+K5 the inverter grip is saved and read back: true (want true), keys ["burner phone", "inverter", "pill cap", "burner phone~open"] (want [burner phone, inverter] + the built-in burner phone~open and pill cap, 140)
+K6 the phone taken in the game: its grip is used: true (want true), hand shape tuned (want tuned), out of the multiplayer box the hand shows tuned (want tuned), not the dealer's hand: true (want true)
+K7 the inverter: no dealer hand in single player (false) or in a match (false) (want false, false), hand shape tuned / tuned (want tuned / tuned)
+K8 inverter size: the same size gives factor 1 (want 1), a match item with 0.7 of the volume 1.13 (want 1.13), shape fist (want fist)

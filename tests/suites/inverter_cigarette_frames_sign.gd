@@ -18,6 +18,7 @@ func mk_item(spawn: Node3D, nm: String, pos: Vector3, msize: Vector3, moff: Vect
 	return [par, b]
 func _initialize():
 	vb = load("@MOD@").new()
+	vb.dealer_hand_items = true                      # (96) the dealer-hand hold is off by default now; this suite is about that code
 	root.add_child(vb); vb.set_process(false); vb.set_physics_process(false)
 	vb.fx_root = Node3D.new(); root.add_child(vb.fx_root)
 	vb._make_gun_label(); vb._make_hint_label(); vb._make_ring()
@@ -183,9 +184,12 @@ func _initialize():
 	var burn_end: Vector3 = cg.global_transform * Vector3(0, -0.30, 0)
 	var filt_end: Vector3 = cg.global_transform * Vector3(0, 0.52, 0)
 	var fwd: Vector3 = (-gb.z)
-	print("C3 the filter end sits at the fist: dist=", snappedf(filt_end.distance_to(lh.grip.global_position) / ws, 0.001), " m (want < 0.03) returned point matches=", filt_end.distance_to(filt) < 0.01 * ws)
-	print("C4 the burning end sticks out of the front of the fist: ahead of the fist by ", snappedf((burn_end - lh.grip.global_position).dot(fwd) / ws, 0.001), " m (want > 0.05) and above the filter (not hanging down)=", burn_end.y >= filt_end.y - 0.02 * ws)
-	print("C5 proper basis (det>0)=", cg.global_transform.basis.determinant() > 0.0, "  long axis angle to the forward=", snappedf(rad_to_deg((burn_end - filt_end).normalized().angle_to(fwd)), 0.1), " deg (want < 40)")
+	var dl: Vector3 = vb.CIG_V_DIR.normalized(); dl.x = -dl.x          # (left hand: mirrored)
+	var vp: Vector3 = vb.CIG_V_POINT; vp.x = -vp.x
+	var want_f: Vector3 = lh.grip.global_transform * ((vp - dl * vb.CIG_V_FILTER_M) * ws)
+	print("C3 (iteration 43: between the first two fingers) the filter end: off by ", snappedf(filt_end.distance_to(want_f) / ws, 0.001), " m (want 0) returned point matches=", filt_end.distance_to(filt) < 0.01 * ws)
+	print("C4 the burning end comes out of the back of the hand: ", snappedf((burn_end - filt_end).dot(-gb.x) / ws, 0.001), " m along the back of the left hand (want > 0.05)")
+	print("C5 proper basis (det>0)=", cg.global_transform.basis.determinant() > 0.0, "  long axis angle to the wanted line=", snappedf(rad_to_deg((burn_end - filt_end).normalized().angle_to(gb * dl)), 0.1), " deg (want 0)")
 	# ---- B: highlight frames on the double-or-nothing buttons
 	var dp := Node3D.new(); scene.add_child(dp); dp.global_position = Vector3(0, 2.2, -7)
 	var bdy := mk_box_branch(dp, "double yes", Vector3(1.0, 1.0, 1.0))

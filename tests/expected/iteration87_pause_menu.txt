@@ -1,0 +1,21 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+N1 the pause menu: 11 tabs (want 11: 3 on the first level, 8 in the VR options), 29 rows (want 29: 140 Letter brightness gone, 142 Playtest report), at most 5 rows on a page (want 5), 33 buttons, 3 sliders (want 3), all inside the panel true (want true), the panel is (1160, 760) px
+N2 nothing is cut off (buttons, titles, descriptions): true (want true) []
+N3 every page shows its controls and Resume / Recenter only: true (want true), overlapping controls: 0 (want 0)
+N4 a laser click on the Comfort tab opens that page: true (want true); a click on the vignette switch flips it: true (want true), ON -> OFF, filled when ON: true (want true)
+N5 a hidden control of the Dev settings page takes no click: true (want true)
+N6 on the Controls page the choice 'As the table's' works: true (want true), it is drawn chosen: true (want true); the room button reads Open
+N6b 'Same everywhere' again: true (want true)
+N7 the menu opens on the page it was left on: items (want items: the page left on)
+N8 Main menu was armed (menu, the button said 'Press again') and a tab press clears it: '' (want '')
+N9a the size slider at 100 (want 100) reads '100 %'
+N9 dragging the size slider to 150 %: the readout is 150 % (want about 150), the world scale changed: true (want true), the menu is open again on the page true size (want true size), the slider shows 150 '150 %'
+N10 dragging the seat height slider 20 cm lower: the seat went -20 cm (want about -20), the slider reads '+25 cm' (the seat is now 25 cm from the reference)
+N11 Reset: back to the default size true (want true), the seat at its default true (want true), the slider shows the size again: true (want true)
+N12 dragging the volume slider to 80 %: the game volume is 0.8 (want about 0.8), the options file got 0.8 (want the same), the rest kept: true (want true), reads '80 %'
+N13 hands: 'Light' makes them lit and light: true (want true), 'Flat': true (want true), 'Flat' is drawn chosen: true (want true)
+N13b 'Normal' again: true (want true)
+N14 the game-menu row: single player false (want false), in a match true (want true)
+N15 the open page's tab is drawn filled: true (want true), the others are not: true (want true)
+N16 levels: first level shows only Game / Options / VR options true (want true); VR options opens the Display page with its eight tabs true (want true); reopening keeps the page true (want true); Back returns to Game true (want true); VR options again comes back to the page left on: comfort (want comfort)
+N17 page names: ["GAME", "OPTIONS", "VR OPTIONS", "< BACK", "DISPLAY", "SIZE & SEAT", "COMFORT", "CONTROLS", "HANDS", "MULTIPLAYER", "DEV SETTINGS"]

@@ -1,0 +1,26 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+X0 the game-like beer model is made: true (want true), saved true (want true)
+X1 world scale 1 the room opens: true (want true)
+X2 world scale 1 the item on the bench is exactly the single-player size (volume ratio): 1 (want 1), the grip size fit is 1 (want 1), scale k 0.0852 (want 0.0852)
+X1 world scale 2 the room opens: true (want true)
+X2 world scale 2 the item on the bench is exactly the single-player size (volume ratio): 1 (want 1), the grip size fit is 1 (want 1), scale k 0.0852 (want 0.0852)
+X3 the game holds the same model at: 1 (want 1) of the single-player volume
+M1 an old file's size 0.85 is converted: 0.998 (want 0.998), the file is version 2 (want 2) with the converted size 0.998 (want 0.998)
+M2 read again it is not converted twice: 0.998 (want 0.998)
+M3 a new file is not converted: 0.85 (want 0.85)
+M4 a converted size stays inside the limits: 1.8 (want 1.8)
+L1 the right hand's grip and the left hand's own: (0.01, 0, 0) (want (0.01, 0, 0)), (0.02, 0.01, 0) (want (0.02, 0.01, 0)), no own grip for the left hand on the cigarettes: true (want true)
+L2 a grip with a left hand of its own is not default even with the right hand untouched: true (want true), false (want false)
+L3 saved and read back: the left hand has its own true (want true), pos (0.02, 0.01, 0) (want (0.02, 0.01, 0)), turn (0, 15, 0) (want (0, 15, 0)), joint (25, 4, -2) (want (25, 4, -2)), the right hand's joint (10, 0, 0) (want (10, 0, 0)), nothing converted 1 (want 1)
+L4 a left grip the same as the right is dropped: true (want true), a different one stays: true (want true)
+L5 the left hand holds with its own grip true (want true), the right with the shared one true (want true), the left hand's hold differs from what the shared grip would give by (mm): true (want true), the right hand's hold is the same as before true (want true)
+R1 the room opens: true (want true), editing the right (want right), the toggle says Editing: RIGHT hand
+R2 the toggle switches to the left hand: left (want left), the room edits the left hand's own grip true (want true), its turn is the one saved: (0, 15, 0) (want (0, 15, 0)), the title says GRIP: BEER - LEFT HAND
+R3 back on the right hand: the middle finger's curl is not the left's: true (want true), the right grip's position unchanged true (want true)
+R4 an item without a left grip of its own: the first switch makes one that is a copy of the right hand's: true (want true), same values true (want true), the left hand is shown left (want left)
+R5 Copy left grip to right: the right grip has the left's finger 0.04 (want 0.04), the left hand's own grip is gone true (want true), the room is back on the right: right (want right)
+R6 Left = right grip: the left hand's own grip is erased true (want true), the right grip keeps its values 0.04 (want 0.04)
+R7 next joint from nothing gives the first joint true (want true), previous goes round to the last true (want true), next is back at the first true (want true)
+R8 the panel opens on the left hand's own grip: true (want true), side left (want left), its title says GRIP: BEER - LEFT HAND, changing a value changes the left grip only: 
+R9 the left grip changed 0.04 (want 0.04), the right grip did not 0 (want 0)
+R10 closing the tuner keeps the left's own grip (it differs from the right's): true (want true)

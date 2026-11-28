@@ -30,6 +30,7 @@ func _initialize():
 	vb.cur_scene = scene
 	inter = load("@MOCKS@/mock_inter23.gd").new(); scene.add_child(inter); vb.interaction = inter
 	vb.regime_big = true; vb.world_scale = 13.2; vb.mode = "table"; vb.walk_to_table = false
+	vb.grip_size_match = false      # (75) the mock items are not the game's real sizes: no size match to the single-player box
 	var ws := 13.2
 	for h in [vb.left_hand, vb.right_hand]:
 		h.was_active = true; h.holding = false

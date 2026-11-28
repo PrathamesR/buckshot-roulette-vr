@@ -1,0 +1,16 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+S1 scene is a match: true (want true); single-player hook to 'interaction manager': false (want false)
+S2 no active instance yet: props=false (want false)
+S3 your instance found: true (want true) mouse ray fed by us=true its own processing off=true (want true, true)
+A1 seat: mode=mp (want mp) anchor off the home camera by 0 (want 0) big scale=true
+A2 yaw matches the home camera: true (want true)
+A3 the game's camera moved to another socket: seat stays=true re-seat asked=false (want true, false)
+T0 items seen: 3 branches (want 3), your seat is socket 2 (want 2)
+T1 stealing: the seat is at the steal view=true (want true), made from 2 items of the others (want 2), glide over=true (want true)
+T2 the middle of their items is 0.42 m in front of your head (want 0.42), 0 m to the side
+T3 you are 0.81 m further than the game's own view (which is 0.43 m from the seat) (want 0.81), at the same height: true (want true)
+T4 an item taken: the seat stays (0 m moved, want 0), no re-seat asked=true (want true)
+T5 the steal is over: back at the home seat within 0.005 m (want 0), mp_sock=home (want home)
+T6 no items of the others: you stay at the game's own view within 0.005 m (want 0), items used 0 (want 0)
+T7 their items are already in reach of the game's view: no extra push (0.005 m, want 0)
+T8 items very far: the extra push stops at 0.9 m (want 0.9)

@@ -1,0 +1,7 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+T0 (107) the point between the thumb tip and the index tip is on the tab's grip point: true (want true)
+T1 pinched: the hand is attached (its place on the tab is remembered): true (want true)
+T2 lifted 1.4 cm: the tab has turned -0.61 (want about -0.61) and the hand is still on it, the same place in the tab's space: true (want true)
+T3 the hand follows the tab, not the controller: it is away from the controller now: true (want true)
+T4 lifted further: still the same place on the tab: true (want true), tab angle -0.86 (want about -0.86)
+T5 let go: the hand is no longer moved by the tab: true (want true), state 0 (want 0)

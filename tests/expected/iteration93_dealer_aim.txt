@@ -1,0 +1,13 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+D1 early in the grab nothing is turned: true (want true), turn on=false (want false)
+D2 after the grab the barrel points at the head (within 0.5 deg): true (want true); it had been off by more than 2 deg: true (want true)
+D3 the dealer's grip stays where the game put it: true (want true)
+D4 many frames without a new animation step: the turn does not build up: true (want true)
+D5 the head moved: the barrel follows it: true (want true)
+D6 shooting: the barrel points at the head: true (want true), weight 1 (want 1)
+D7 a head behind the gun: the turn is at most 80 deg: true (want true), and it is 80: true (want true)
+D8 put down: the turn fades (true want true) and goes: true (want true), the game's own pose again: true (want true), turn on=false (want false)
+D9 shooting himself: not turned: true (want true)
+D10 turned while he holds it: true (want true); on the table (collider back): the game's pose exactly: true (want true), weight 0 (want 0)
+D11 in your hand (state 1): the game's pose exactly: true (want true), turn on=false (want false)
+D12 one late helper node: true (want true), runs after the animation players (priority > 0): true (want true), calls the turn: true (want true)

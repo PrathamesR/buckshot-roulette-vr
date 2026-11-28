@@ -1,0 +1,6 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+Z1 the trigger alone (no grip): dial taken=true (want true), turned 0.5 rad for a 0.4 rad twist (want 0.5)
+Z2 trigger let go: the dial is let go=true (want true)
+Z3 an odd arm: dial taken=true (want true), twist 0.3 rad about the hand's own axis turns the dial 0.37 (want 0.38)
+Z4 the shown hand turns the same way as the dial (about its own palm -> pinch axis): angle 0.37 (want 0.37), axis along it=true (want true)
+Z5 a twist about the hand's x axis turns the dial only by its share along the pinch axis: 0.11 (want about 0.11)

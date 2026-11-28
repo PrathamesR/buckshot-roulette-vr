@@ -1,0 +1,10 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+H1 no hand room value: only the fixed move back (20 mm, x world scale), in each controller's own frame: true (want true); turn unchanged: true (want true)
+H2 right hand: moved 10 / 20 / 30 mm in its own frame, the 30 mm forward less the fixed move back (x world scale): true (want true); the left is mirrored sideways: true (want true); turn unchanged: true (want true)
+H3 many frames with no new tracking: the shift does not build up: true (want true)
+H4 new tracked pose: the shift is taken in the new frame: true (want true)
+H5 the menu has no hand sliders: [false, false, false] (want [false, false, false]), the page: true (want true), the hand room button: true (want true), the reset button: true (want true)
+H6 saved (iteration 108: all three numbers of the hand match are kept): true (want true)
+H7 loaded again after a restart: (10, 20, -12) (want (10, 20, -12))
+H7b an old file (iteration 93) keeps only its forward value: (0, 0, -12) (want (0, 0, -12))
+H9 reset: the standard position true (want true); with zero set the controllers are back to the fixed move back only: true (want true)

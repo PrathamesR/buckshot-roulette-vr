@@ -1,0 +1,7 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+B1 your own user camera is current: not 'other' true (want true); the global camera (intro / end): other true (want true); a camera under your own camera: not other true (want true); another player's camera: other true (want true)
+B2 with the global camera the seat does not hold you (anchor false): true (want true), follow flag true (want true)
+B3 the panel is live (the game's end screen can be pointed at) with the global camera: true (want true)
+B4 at your seat the panel is not live again: true (want true)
+B5 outside a match nothing changes: other false (want false)
+E1 the 109 track switch-off is gone: true (want true); the 109 probe is gone: true (want true)

@@ -1,0 +1,11 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+F1 reader skeleton: 26 bones (want 26), names like the engine's: truetruetrue left: truetruetrue (want true x6), the rig's hierarchy=true armed=true (want true x2); the rig's own travel from flat to fist (degrees, thumb ... little finger) [160, 255, 256, 254, 257] plausible=true
+F2 curls: nothing written=true only the identity=true (want true x2); a little noise=[0, 0, 0, 0, 0] index finger only=[0, 1, 0, 0, 0] half=[0.5, 0.5, 0.5, 0.5, 0.5] beyond a fist=[1, 1, 1, 1, 1]; read once (armed again)=true (want true)
+F3 finger data: trusted from frame 6 (want 6: 0.5 s), shown=true, the other hand (no data) not=true (want true x2); data stops: gone at frame 3 (want 3: 0.45 s > 0.4 s); data again: trusted from frame 6 (want 6)
+F4 squeezed grip, tracked middle finger open: not trusted from frame 6 (want 6: 0.6 s), still off 9 s later=true trusted again after the 10 s=true (want true x2); squeezed with the fingers closed: stays trusted=true (want true)
+F5 shapes: fingers (want fingers), grip squeezed: fingers (want fingers), holding: fist (want fist), grip room: relaxed hand set-up: relaxed (want not fingers x2), switched off: relaxed (want not fingers), no fingers mesh: relaxed (want not fingers)
+F6 skinned hand: surface has bones, a skin, the skeleton found=true (want true); right hand vertices match the CPU skinning within 0 mm, left 0 mm (want 0.0 both); triangles in the CPU shape's order (the left turned about): right 1 left 1 (want 1.0 both); rest normals agree: right 1 left 1 (want 1.0 both)
+F7 left = right mirrored: fingertips within 0 mm (want 0.0); only the index finger curled: the tips move (cm, thumb ... little) [0, 11.4, 0, 0, 0] (want 0.0, much, 0.0, 0.0, 0.0)
+F8 rounding: 0.5 -> 0.505 changes nothing=true 0.55 does=true (want true x2); cached rotations: true (want true)
+F9 engine nodes: right=true left=true skeleton inside=true unobstructed=true (want true x4)
+F10 settings: finger_tracking=false read=true default (no file) stays on=true (want true x2)

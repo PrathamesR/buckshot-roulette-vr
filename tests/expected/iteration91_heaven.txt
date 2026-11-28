@@ -1,0 +1,10 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+E1 the bad ending is told apart: heaven=true (want true) main=false (want false) menu live=false (want false) door ready=false (want false)
+E2 the door cannot be clicked yet: frame vertices=0 (want 0)
+E3 the door can be clicked: frame vertices>0=true (want true) white while not pointed at=true (want true) door ready=true (want true)
+E4 the laser on the door: the frame turns green=true (want true)
+E5 the panel reads the window's own transparency: alpha mode=1 (want 1) flag=true (want true) shown=true (want true)
+E6 the black cover of the first second: panel hidden=true (want true) covered=true (want true)
+E7 the panel is shown but the laser on it takes nothing yet: ui_active=false (want false)
+E8 RETRY / EXIT are live: menu live=true (want true) the laser on the panel works: ui_active=true (want true)
+E9 another scene: panel back to the normal reading, alpha mode=0 (want 0) flag=false (want false) heaven=false (want false)

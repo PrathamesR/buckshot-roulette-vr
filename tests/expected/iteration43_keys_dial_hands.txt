@@ -1,0 +1,9 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+K1 finger on E (also inside ENTER's box): E wins=true (want true; before, both were 0 and the first in the list won)
+K2 finger on ENTER: ENTER wins=true (want true)
+P1 double yes is a fingertip button: true (want true) and not switched off with the name machine: true (want true)
+I1 parent normal  : the hand turned +0.5 rad, the dial turned 0.5 rad (want 0.5)
+I1 parent mirrored: the hand turned +0.5 rad, the dial turned 0.5 rad (want 0.5)
+H1 cigarette hand shape: true (want true)
+H2 adrenaline: pulse 0.5 s, stealing opens 0.5 s after the jab (want 0.5 / 0.5), glide 0.45 s
+H3 ready line: iteration number set: true (want true)

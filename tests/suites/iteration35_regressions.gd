@@ -18,6 +18,7 @@ func mk_item(spawn: Node3D, nm: String, pos: Vector3, msize: Vector3, moff: Vect
 	return [par, b]
 func _initialize():
 	vb = load("@MOD@").new()
+	vb.dealer_hand_items = true                      # (96) the dealer-hand hold is off by default now; this suite is about that code
 	root.add_child(vb); vb.set_process(false); vb.set_physics_process(false)
 	vb.fx_root = Node3D.new(); root.add_child(vb.fx_root)
 	vb._make_gun_label(); vb._make_hint_label(); vb._make_ring()
@@ -30,6 +31,7 @@ func _initialize():
 	vb.cur_scene = scene
 	inter = load("@MOCKS@/mock_inter23.gd").new(); scene.add_child(inter); vb.interaction = inter
 	vb.regime_big = true; vb.world_scale = 13.2; vb.mode = "table"; vb.walk_to_table = false
+	vb.grip_size_match = false      # (75) the mock items are not the game's real sizes: no size match to the single-player box
 	var ws := 13.2
 	for h in [vb.left_hand, vb.right_hand]:
 		h.was_active = true; h.holding = false
@@ -214,7 +216,7 @@ func _initialize():
 	vb.shape_cache.clear(); step.call(4)
 	put_reach.call(rh, Vector3(5.0, 0.5, -4)); rh.grip_sq = false; step.call(3); rh.grip_sq = true; step.call(2); step.call(30)
 	var fwd_s: Vector3 = vb.item_rb.inverse() * Vector3(0, 0, -1)
-	print("S1 saw: carried=", vb.item_br != null, " item axis forward=", fwd_s.snapped(Vector3.ONE * 0.01), " (want -1,0,0) grasp frac x=", snappedf((vb.item_grasp.x - vb.item_loc.position.x) / vb.item_loc.size.x, 0.01), " (want 0.82)")
+	print("S1 saw: carried=", vb.item_br != null, " item axis forward=", fwd_s.snapped(Vector3.ONE * 0.01), " (want -0.82,0,-0.57) grasp frac x=", snappedf((vb.item_grasp.x - vb.item_loc.position.x) / vb.item_loc.size.x, 0.01), " (want 0.74)")
 	vb._titem_end(true, "test"); free_hands.call(); far.call()
 	swi[0].queue_free()
 	var inv = mk_item(spawn, "inverter", Vector3(8.0, 0.0, -4), Vector3(2.2, 0.5, 1.3), Vector3(0, 0, 0))
@@ -231,7 +233,7 @@ func _initialize():
 	put_reach.call(lh, Vector3(8.0, 0.5, -4)); lh.grip_sq = false; step.call(3); lh.grip_sq = true; step.call(2); step.call(30)
 	var fwd_i2: Vector3 = vb.item_rb.inverse() * Vector3(0, 0, -1)
 	var gfx2: float = (vb.item_grasp.x - vb.item_loc.position.x) / vb.item_loc.size.x
-	print("I2 dial on the -x half: forward=", fwd_i2.snapped(Vector3.ONE * 0.01), " (want -1,0,0) grasp frac x=", snappedf(gfx2, 0.01), " (want 0.88)")
+	print("I2 dial on the -x half: forward=", fwd_i2.snapped(Vector3.ONE * 0.01), " (want -0.82,0,-0.57) grasp frac x=", snappedf(gfx2, 0.01), " (want 0.88)")
 	vb._titem_end(true, "test"); free_hands.call(); far.call()
 	# the dial: take it with the other hand, then the hand stays on it
 	put_reach.call(rh, Vector3(8.0, 0.5, -4)); rh.grip_sq = false; step.call(3); rh.grip_sq = true; step.call(2); step.call(30)
@@ -248,13 +250,14 @@ func _initialize():
 	if vb.inv_hand == lh:
 		var reach0: Vector3 = lh.grip.global_transform * (Vector3(0.0, 0.0, -0.05) * ws)
 		put_reach.call(lh, reach0 + Vector3(1.5, 0.0, 0.0))
-		for zi in 2:
+		for zi in 12:      # (iteration 41) the hand glides onto the dial in 0.12 s
 			lh.visual.transform = Transform3D(Basis.from_scale(Vector3.ONE * ws), Vector3.ZERO)
 			step.call(1)
 		var reach1: Vector3 = lh.grip.global_transform * (Vector3(0.0, 0.0, -0.05) * ws)
 		var wantp: Vector3 = vb.inv_dial.global_transform * vb.inv_grab_loc
 		var vis_reach: Vector3 = lh.visual.global_position + (reach1 - lh.grip.global_position)
-		print("I4 hand moved 1.5 away: the hand's visual sits on the dial point: off by ", snappedf((lh.visual.global_position - lh.grip.global_position - (wantp - reach1)).length(), 0.001), " (want 0)")
+		var kp: Vector3 = lh.visual.global_transform * Vector3(-vb.INV_PINCH_AT.x, vb.INV_PINCH_AT.y, vb.INV_PINCH_AT.z)
+		print("I4 hand moved 1.5 away: the hand's visual sits on the dial point (iteration 71: the point between thumb and index): off by ", snappedf(absf(kp.distance_to(wantp) - vb.INV_PINCH_LIFT * ws), 0.001), " (want 0) knob hand=", vb.inv_knob_hand == lh, " (want true)")
 	vb._titem_end(true, "test"); free_hands.call(); far.call()
 	inv[0].queue_free()
 	# ---- K: the open pack itself to the mouth
@@ -293,10 +296,10 @@ func _initialize():
 	gan.play("grab form")
 	vb.pp_god_done = false; vb.pp_scene = scn
 	vb._paper_update(0.016)
-	print("P1 god form just came up: nothing yet, kind='", vb.pp_kind, "' (want empty) seen timer started=", vb.pp_seen_ms >= 0, " (want true)")
-	OS.delay_msec(950)
-	vb._paper_update(0.016)
-	print("P2 after a second: kind=", vb.pp_kind, " (want god) original hidden=", gform.transparency, " (want 1) copy=", vb.pp_root != null, " slowed=", Engine.time_scale, " (want ", vb.GUN_HOLD_TS, ")")
+	print("P1 god form just came up: the copy is there at once (no waiting for the game's rise), kind='", vb.pp_kind, "' (want god) original hidden=", gform.transparency, " (want 1) copy=", vb.pp_root != null, " game clock still normal=", Engine.time_scale, " (want 1)")
+	for i in 70:
+		vb._paper_tick(0.016)
+	print("P2 after a second: kind=", vb.pp_kind, " (want god) slowed=", Engine.time_scale, " (want ", vb.GUN_HOLD_TS, ")")
 	for i in 40:
 		vb._paper_tick(0.016 * Engine.time_scale)
 	var cam_p: Vector3 = vb.xr_cam.global_position

@@ -1,0 +1,8 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+C1 the menu is not open: the room does not start: on false (want false)
+C2 the menu has the hand room button and the reset, and nothing else for the hands (on the Hands page of the VR options): true (want true), true (want true), sliders false (want false)
+C3 the button starts it: on true (want true), the menu is hidden true (want true), step -1 (want -1)
+C4 6 s with the triggers, grips and sticks pressed but the controllers not in the glowing hands: still waiting: on true (want true), step -1 (want -1), the offset as before (0, 0, 5) (want (0, 0, 5))
+C5 B / Y: cancelled: on false (want false), the offset is as before the room (0, 0, 5) (want (0, 0, 5)), the menu is back true (want true)
+C6 the menu closed in the room: on false (want false), the offset is as before (0, 0, 5) (want (0, 0, 5)), no room left true (want true)
+C7 reset: the hand back to the standard position: (54, -24, -93) (want (54, -24, -93); 135: the user's calibration)

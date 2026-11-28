@@ -1,0 +1,9 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+L1 button 5 is the hand's FWD: hmove:5 (want hmove:5)
+L2 the laser is on FWD, shown to the panel: hmove:5 true true (want hmove:5 true true)
+L3 pointing alone presses nothing: true (want true)
+L4 the trigger presses it: 5 (want 5)
+L5 held: no repeat: 5 (want 5)
+L6 let go and pulled again: one more: 10 (want 10)
+L7 a trigger with the laser off the panel presses nothing; that laser is short: 10  0.6 (want 10, '', 0.6)
+L8 the room is in its calibration step: 3 (want 3)

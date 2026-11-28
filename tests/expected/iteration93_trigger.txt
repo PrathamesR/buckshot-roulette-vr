@@ -1,0 +1,13 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+R1 the game's trigger animation is off by default: true (want true)
+R2 trigger pulled, grip not: counts as a squeeze true (want true), the grip alone false (want false)
+R3 eased a little (hysteresis): still true (want true)
+R4 let go: false (want false)
+R5 the grip as ever: true (want true), grip alone true (want true)
+R6 pointing at a panel the trigger is a click, not a squeeze: false (want false)
+R7 the pause menu opened: the squeeze ends false (want false)
+R8 setting on: the trigger is no squeeze false (want false)
+R9 setting on: the grip still is true (want true)
+R10 setting off: the laser click on an item is not sent true (want true), on the briefcase true (want true), on the shotgun false (want false); setting on: on an item false (want false)
+R11 the switch in the menu: on now true (want true), the flag shows true (want true), saved true (want true)
+R12 loaded again: true (want true)

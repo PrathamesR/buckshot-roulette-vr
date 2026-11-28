@@ -1,0 +1,18 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+O1 friends-list status set once, nothing else outside a lobby: ["rp:status=in VR"] (want [rp:status=in VR])
+O2 lobby 77: told once=["data:77:vrmod=VRMOD1:vr"] (want [data:77:vrmod=VRMOD1:vr]) silent for 5 s=[] (want []) said again after 10 s=true
+O3 tag off by default: false no name change in the lobby=true (want false, true)
+O4a tag on in the lobby: ["name:Prathamesh [VR]"] (want [name:Prathamesh [VR]]) once only=true backup kept=true (want true)
+O4b left the lobby: name put back=Prathamesh (want Prathamesh) calls=["name:Prathamesh"] backup cleared=true (want true)
+O5 a long name is shortened to fit: 'A very long Steam display n [VR]' (32 characters, want <= 32, ends with [VR])
+O5b and comes back whole: 'A very long Steam display name 1234' (want the same name as before)
+O6 leftover from a crash: put back=Prathamesh (want Prathamesh)
+O7 a name of your own that ends in [VR]: untouched with the switch off=true and on=true (want true, true)
+O8 tagged in the lobby: 'Prathamesh [VR]' (want Prathamesh [VR]); the game closes: 'Prathamesh' (want Prathamesh) backup cleared=true (want true)
+O9a lobby list badges (you, Alice with the handshake; not Eve with a typed [VR], not Bob, not an empty line): [true, true, false, false, false] (want [true, true, false, false, false])
+O9b the match's player list: Alice=true Eve=false (want true, false); the name text is unchanged: 'Alice' 'Alice' (want Alice, Alice)
+O9c the badge says 'VR' and stands right of the name: true (want VR, true)
+O9d no handshake any more: Alice's badge after a moment=false (want false), you keep yours=true (want true)
+O9e badges before leaving: 3 (want 3: you, Alice, the match's Alice); after leaving the lobby: 0 (want 0)
+O10 no Steam singleton (the editor, a flat run): nothing happens, no error=true (want true)
+O11 pause menu switch: row on the MULTIPLAYER page=true turned on=true kept in the settings=true turned off again=true (want true x4)

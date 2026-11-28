@@ -1,0 +1,10 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+A1 setting off: the click on the pack is not sent true (want true), on the can true (want true), on the shotgun false (want false), on nothing with no item at the hand false (want false); setting on: on the pack false (want false)
+B1 (121) one hand on the gun: the kick tilts it 16 degrees (want about 16); a second hand on it: 5 degrees (want about 5)
+C1 whole barrel: no cut true (want true); sawn off (single player): the cut is at y 3 (want 3); (multiplayer, the piece's parent hidden) 3 (want 3)
+C2 the barrel whole: 2 grips (want 2)
+C3 sawn off between the two grips: 1 grip left (want 1), it is the one nearer the stock true (want true)
+C4 the barrel whole again: 2 grips (want 2)
+D1 the magnifier from the box: held as the single-player copy true (want true) (it is held by the name of the single-player one: magnifying glass), the game's model rides along unseen true (want true)
+D2 let go: the copy is gone true (want true), the game's model is shown again true (want true)
+D3 the beer from the box: no copy true (want true), shown true (want true), held as beer (want beer)

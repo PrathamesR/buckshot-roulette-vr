@@ -7,7 +7,9 @@ Godot and feed it **mock** game objects (a fake shotgun, items, dealer, interact
 ## Run
 Needs the Godot 4.1.x editor binary (the game uses 4.1.1; any 4.1.x works) - nothing else.
 
-    tests/run.sh /path/to/Godot_v4.1.1-stable_linux.x86_64                 # all suites, one after the other (~15 min)
+    tests/run.sh /path/to/Godot_v4.1.1-stable_linux.x86_64                 # all suites (about 3 minutes with JOBS=2)
+    JOBS=2 tests/run.sh /path/to/Godot_v4.1.1-stable_linux.x86_64          # two suites at a time
+    KEEP_OUT=/tmp/out tests/run.sh ...                                    # keep each suite's full output
     tests/run.sh /path/to/Godot_v4.1.1-stable_linux.x86_64 self_aim_mouth  # one suite
 
 A suite passes when its result lines equal `tests/expected/<suite>.txt` (the baseline taken when the suite was written; object ids
@@ -19,7 +21,7 @@ When you change behaviour on purpose, review the diff and update the baseline fi
   `vr_boot.gd` and `tests/mocks`.
 - `mocks/` - stand-ins for the game's scripts (`mocks22.gd` has most: shotgun, shell spawner, round manager, ...).
 - `expected/` - baselines. `project/` - an empty project to run in. The tests write only to their own user folder
-  (`app_userdata/vr_mod_tests`), never to the game's.
+  (`app_userdata/vr_mod_tests_<suite>`, one per suite, so suites can run side by side), never to the game's.
 - Mock rooms are tiny: they check the mod's logic (what is picked, where hands and frames go, when the gun fires), not what it
   looks like. Anything about looks, feel and real tracking still needs the headset.
 

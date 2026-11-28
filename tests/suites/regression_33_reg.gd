@@ -30,6 +30,7 @@ func _initialize():
 	vb.cur_scene = scene
 	inter = load("@MOCKS@/mock_inter23.gd").new(); scene.add_child(inter); vb.interaction = inter
 	vb.regime_big = true; vb.world_scale = 13.2; vb.mode = "table"; vb.walk_to_table = false
+	vb.grip_size_match = false      # (75) the mock items are not the game's real sizes: no size match to the single-player box
 	var ws := 13.2
 	for h in [vb.left_hand, vb.right_hand]:
 		h.was_active = true; h.holding = false
@@ -168,7 +169,7 @@ func _initialize():
 	put_reach.call(rh, Vector3(2.5, 0.5, -4)); rh.grip_sq = false; step.call(3)
 	rh.grip_sq = true; step.call(2)
 	rh.grip.global_transform = Transform3D(Basis(Vector3.UP, 0.5), Vector3(1, 1.5, -2)); step.call(30)
-	var hole: Vector3 = rh.grip.global_transform * (vb.ITEM_FIST_HOLE * ws)
+	var hole: Vector3 = rh.grip.global_transform * ((vb.ITEM_FIST_HOLE + vb.item_shift) * ws)      # (iteration 74) + the shift fitted to the item
 	var gp: Vector3 = beer[0].global_transform * vb.item_grasp
 	print("B1 beer's grasp point at the fist hole: off by ", snappedf(gp.distance_to(hole) / ws * 100.0, 0.01), " cm (want 0)")
 	var topdir: Vector3 = (beer[0].global_transform.basis * Vector3(0, 1, 0)).normalized()
@@ -298,14 +299,17 @@ func _initialize():
 	print("E1 took saw: ", vb.item_br != null and str(vb.item_br.get("itemName")))
 	var segc: Vector3 = vb._node_world_aabb(seg, false).get_center()
 	var sawx: Vector3 = Vector3(1, 0, 0)
-	rh.grip.global_transform = Transform3D(Basis.IDENTITY, segc); step.call(40)
+	var across := Basis(Vector3.UP, deg_to_rad(90.0)) * Basis(Vector3.RIGHT, PI)      # (iteration 40) the blade across the barrel: the saw catches only then; (iteration 85) the teeth are on the other side of the blade, so it is turned over
+	# (iteration 73) the fist's middle moved with the new hand: the hand goes where the saw (not the hand) is on the barrel, as before
+	var hole_moved: Vector3 = across * ((vb.ITEM_FIST_HOLE + vb.item_shift - Vector3(-0.005, -0.007, -0.035)) * ws)
+	rh.grip.global_transform = Transform3D(across, segc - hole_moved); step.call(40)
 	var sawhint: String = (str(vb.ring_mi.visible) + "/" + str(snappedf(0.0, 0.01)))
 	# stroke back and forth along the saw's blade axis
 	var axis_w: Vector3 = (saw[0].global_transform.basis * Vector3(1, 0, 0)).normalized()
 	var base: Vector3 = rh.grip.global_position
 	for i in 400:
 		var off: float = sin(float(i) * 0.4) * 0.05 * ws
-		rh.grip.global_transform = Transform3D(Basis.IDENTITY, base + axis_w * off)
+		rh.grip.global_transform = Transform3D(across, base + axis_w * off)
 		step.call(1)
 		if vb.rit != "" or rm.barrelSawedOff:
 			break
@@ -543,13 +547,15 @@ func _initialize():
 	lh.grip_sq = true; step.call(2)
 	print("I15 took the saw: ", vb.item_br != null and str(vb.item_br.get("itemName")))
 	var segc2: Vector3 = vb._gun_part_box(seg).get_center()
-	lh.grip.global_transform = Transform3D(Basis.IDENTITY, segc2); step.call(30)
+	var across2 := Basis(Vector3.UP, deg_to_rad(90.0)) * Basis(Vector3.RIGHT, PI)
+	var hole_moved2: Vector3 = across2 * (Vector3(-(vb.ITEM_FIST_HOLE.x + 0.005), vb.ITEM_FIST_HOLE.y + 0.007, vb.ITEM_FIST_HOLE.z + 0.035) * ws)   # (73) left hand: x mirrored
+	lh.grip.global_transform = Transform3D(across2, segc2 - hole_moved2); step.call(30)
 	var sawax: Vector3 = (saw2[0].global_transform.basis * Vector3(1, 0, 0)).normalized()
 	var sbase: Vector3 = lh.grip.global_position
 	for i in 500:
 		var off2: float = sin(float(i) * 0.4) * 0.05 * ws
 		segc2 = vb._gun_part_box(seg).get_center()
-		lh.grip.global_transform = Transform3D(Basis.IDENTITY, sbase + sawax * off2)
+		lh.grip.global_transform = Transform3D(across2, sbase + sawax * off2)
 		step.call(1)
 		if vb.rit != "" or rm.barrelSawedOff:
 			break

@@ -25,12 +25,14 @@ R1 forearm framed while the syringe is carried: true (want true)
 R2 jab: used up=1 (want 1) carry ended=true (want true) stuck copy=true (want true) item toss in fx=3
 R3 the syringe moves with the forearm: moved by (1, 0.5, 0) (want 1,0.5,0)
 R4 after the pulse time it lets go: stuck=<null> (want <null>) fx=1
+T0 glide: moved in the first frame 0 (want 0)
 T1 pulse: effect=1 (want 1) moved=(0, 0, -14.3) want (0, 0, -14.3) on=true (want true)
 T2 game timing: steal set up=1 (want 1)
 T3 stealing: on=true (want true) still at the table=true (want true) dealer items stay=true (want true)
 T4 stays: true (want true)
 T5 nearest takeable item is the dealer's: true (want true)
-T6 squeezed: carrying=true (want beer) stolen=true (want true) the game was NOT told to use it=true (want true) back in the seat=true (want true) counter calls=[false] (want [false]) walk_off=(0, 0, 0)
+T6b the glide back ends where you were before the move (iteration 137; was: re-seated): head off by 0 (want 0; it was away true on the way)
+T6 squeezed: carrying=true (want beer) stolen=true (want true) the game was NOT told to use it=true (want true) back in the seat=true (want true) counter calls=[false] (want [false])
 T7 put back: carrying=true (want true) counter calls=[false, true] (want [false, true]) moves to the table again=false (want true)
 T8 again at the table: true (want true)
 T9 drunk: rit=beer_rack (want beer_rack) the dealer's slot freed=true (want true) steal reverted=1 (want 1) stealing over=true (want true) fs off=true (want true) home camera=["home"] (want [home]) hand pos=true (want true) player grid untouched=0 (want 0) amounts: dealer 1 (want 1) player 2 (want 2) turns=["burner phone", "adrenaline", "beer"]

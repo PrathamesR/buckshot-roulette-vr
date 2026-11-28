@@ -1,0 +1,40 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+S1 scene is a match: true (want true); single-player hook to 'interaction manager': false (want false)
+S2 no active instance yet: props=false (want false)
+S3 your instance found: true (want true) mouse ray fed by us=true its own processing off=true (want true, true)
+A1 seat: mode=mp (want mp) anchor off the home camera by 0 (want 0) big scale=true
+A2 yaw matches the home camera: true (want true)
+A3 the game's camera moved to another socket: seat stays=true re-seat asked=false (want true, false)
+C0 laser off (default in a match, iteration 49): no click: true (want true)
+C1 laser + trigger: game clicks=["shotgun:"] (want [shotgun:])
+C2 nothing under the laser: clicks=1 (want 1)
+C3 the game is not picking 3D things: laser feeds=false (want false)
+H0 things found: 3 (want 3)
+H1 hand on the remote, frame shown: true (want true)
+H2 squeeze on the remote (iteration 49): in the hand=true no click=true (want true, true)
+H2b it follows the hand: moved off the table=true
+H3 let go without using it: back on its place=true hand free=true (want true, true)
+H3b squeeze again and pull the trigger: the game's use request=["indicator remote"] (want [indicator remote])
+H4 squeeze 30 cm away: clicks=2 (want 2)
+J1 fingertip on the jammer's LEFT button: ["jammer button:left"] (want [jammer button:left])
+J2 resting on it: no repeat: true (want true)
+J3 tapped again at once: true a moment later: true (want true, true)
+K1 the item the game hands out comes into the squeezing hand: true its glide stopped=true (want true, true)
+K2 let go over a free slot: the game's place request=[5] (want [5]) hand free=true
+L1 laser left: mouse x the game reads=175 (want 175)
+L1 laser right: mouse x the game reads=785 (want 785)
+L1 laser forward: mouse x the game reads=480 (want 480)
+L2 not choosing: mouse x left alone=-50 (want -50)
+B1 lobby: a multiplayer scene=true match=false (want true, false)
+P1 in the main menu the button says: MP practice table
+P2 inside a Steam lobby it is not offered: false (want false)
+P3 started: debug switch=true your id for the match=1234 (want true, 1234) settings filled=true
+P4 still in the menu while the match loads: kept=true (want true)
+P5 back in the menu after the match: debug switch=false Steam id back=true (want false, true)
+R1 placeholder player: ["grab item request@1", "place item request@1->1", "pickup shotgun request@1"] (want grab@1, place@1->1, pickup@1)
+R2 ...then shoots: true (want true)
+R3 not at the practice table: nothing played for others: true (want true)
+Q1 pause menu in the main menu: open=true game paused=false (want true, false)
+Q2 in a match: open=true game paused=false main-menu button: Not here
+Q3 pressing it twice does not leave the match: scene=mp_main still open=true
+V1 ready line: iteration number set: true (want true)

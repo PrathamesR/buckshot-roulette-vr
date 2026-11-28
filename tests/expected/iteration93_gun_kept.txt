@@ -1,0 +1,8 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+K0 the gun is in the right hand: state 1
+K1 kept after the bang: state 2 (want 2), kept_now=true (want true)
+K2 the left hand takes the barrel right after the bang: holds=true (want true)
+K3 the left hand takes the pump right after the bang: rit_hand=true (want true)
+K4 the pump was pulled back=true (want true) and pushed forward: racked early=true (want true)
+K5 the shell leaves when the game books it (rack already done): pending=false (want false)
+K6 the game hands the gun back: state 1 (want 1), no rack needed=true (want true), the left hand still holds the gun=true (want true)

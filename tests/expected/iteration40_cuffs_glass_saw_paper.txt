@@ -1,0 +1,28 @@
+Godot Engine v4.1.1.stable.official.bd6af8e0e - https://godotengine.org
+C1 took the handcuffs: true
+C2 held out to the dealer: taken=true (want true) furthest the cuffs got from the hand afterwards=0 m (want 0)
+C3 the hand-over clock runs: handoff_t>0=true item_t past the glide=true (want true true)
+M1 took the glass: true
+M2 fast swing that stops 4 cm short of the table: stage=0 (want 0) lowest above table=0.033 m
+M3 gentle tap on the table (0.5 m/s): stage=0 (want 0)
+M4 hard hit on the table: stage=1 (want 1)
+S1 took the saw: true
+S2 saw at the cut: caught=true (want true) the saw is turned by 0 deg (want 0: it stays as the hand holds it)
+S3 the hand goes with the saw: moved 5 cm, the saw 5 cm (want the same, under 8); the edge is 0 mm off the barrel (want 0)
+S4 sawing while caught: sawn off=true (want true) after 108 frames dmg=2 (want 2)
+S5 second saw caught=true (want true); pulled 22 cm up: let go of the barrel=true (want true)
+L1 fingertip touches the latch from the side: clicks=1 (want 1) alias=latch left
+L2 keeping the finger there does not click again: clicks=1 (want 1)
+P1 god letter is in a hand: true (want right)
+P2 the bottom edge runs through the fist: up offset=-0.016 (want about -0.018) across=-0.009 (want 0)
+P3 the sheet stands up out of the fist: up side=true edge along the fist's channel |right . grip z|=1 (want 1) faces the head: true
+P4 paper look (iteration 93: unshaded, the game's grading taken out): graded surfaces=1 (want 1) own lights=0 (want 0)
+P6 the copy is drawn at a fixed brightness on the screen: 1 surface (want 1), tone = the letter brightness setting and neither white nor dim true (want true)
+P5 the god letter is in the hand in its first frame: hand=true (want true) off its held place by 0 degrees (want 0) and 0 m (want 0), size 0.533 (want the hand size 0.533), moved in the hand over the next 6 frames by 0 m (want 0), game clock 1
+P7 a form still in the box gives the same copy as one standing in front: front axis off by 0, up axis 0, hand size 0, sheet size 0, pose in the hand 0 (want all 0), in the hand: true (want true)
+G1 a hand that is already squeezed comes onto the barrel: holds=true (want true)
+G2 grip opened for 0.1 s: still holds=true (want true)
+G3 grip open for 0.64 s: let go=true (want true)
+G4 squeezed again on the barrel: holds=true (want true)
+G5 hand slid 30 cm further out along the barrel while squeezing: let go=true (want true)
+G6 during the shot (state 2) a short loosening: still holds=true (want true)
