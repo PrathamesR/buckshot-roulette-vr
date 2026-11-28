@@ -4,7 +4,8 @@
 A GDScript file cannot call a function or use a variable of a file that extends it. So:
   * a function may call functions of its own file and of EARLIER files directly;
   * a call to a function of a LATER file needs a stub (same signature) in src/01_forward.gd;
-  * a variable or constant must be declared in the earliest file that uses it (shared ones live in src/00_core.gd).
+  * a variable or constant must be declared in the earliest file that uses it (shared ones live in src/00_core.gd);
+  * a later file may override a function only on purpose: the same signature, and its body calls super().
 This tool lists every violation, so you know where to move a declaration or add a stub.  Usage:  python3 tools/check_modules.py
 Exit code 0 = fine.
 """
@@ -141,6 +142,9 @@ def main():
                 if os.path.basename(f) == '01_forward.gd':
                     continue
                 if name in funcs:
+                    # (iteration 51) a later file may override a function on purpose: same signature, and it calls super()
+                    if 'super(' in strip_code(text) and signature(text) == signature(funcs[name][1]):
+                        continue
                     print('DUPLICATE function', name, 'in', os.path.basename(f), 'and', os.path.basename(files[funcs[name][0]]))
                     sys.exit(1)
                 funcs[name] = (pos[f], text)

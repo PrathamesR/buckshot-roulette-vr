@@ -1,4 +1,6 @@
-extends "src/36_cuffs.gd"
+extends "src/48_playtest.gd"
+
+const VR_ITERATION := 142                          # shown in the log's "ready" line: raise it with every iteration (the line said 19 for years)
 # Buckshot Roulette VR - the entry point (autoload "VRBoot"; override.cfg points at this file).
 # The mod is split into modules in src/ (a chain: each file extends the one before it, see src/README.md); this file holds the
 # three engine callbacks that drive everything every frame (_ready, _process, _input). Not part of the original game.
@@ -78,8 +80,6 @@ void fragment() {
 """
 
 var xr_interface: XRInterface
-
-var xr_vp: SubViewport
 
 var bracket_mat: StandardMaterial3D
 
@@ -219,7 +219,7 @@ func _ready() -> void:
 	var vr := get_tree().root.get_visible_rect().size
 	if vr.x > 0.0 and vr.y > 0.0:
 		ui_size = vr
-	print("VRBoot: iteration 19 ready. Render target per eye: ", rt_size, " world_scale=", world_scale,
+	print("VRBoot: iteration ", VR_ITERATION, " ready. Render target per eye: ", rt_size, " world_scale=", world_scale,
 		" seat=", seat, " ui_size=", ui_size)
 
 
@@ -229,26 +229,30 @@ func _process(delta: float) -> void:
 	if origin == null:
 		return
 	t_alive += delta
+	if grip_room_open:
+		_gr_frame(delta)                       # (iteration 76) the grip tuner room: its own world, nothing of the game runs
+		return
 	var head_start := xr_cam.global_position if xr_cam != null else Vector3.ZERO
 	var origin_start := origin.global_transform
 	_update_game_refs()
+	_menu_credit(VR_ITERATION)
 	_suppress_game_highlights()
 	_update_door(delta)
 	_update_anchor(delta)
 	_update_blackout()
 	_update_scene_scan()
 	_handle_tuning_keys(delta)
-	if needs_recenter and t_alive > recenter_at:
-		if (kick_on or hold_for_dealer) and not (mode == "table" and not walk_to_table):
-			_sync_walk_off()           # you are not where the game camera is: a re-seat must keep you where you stand
-			# (but once the game is at the table and you are not walking there, the re-seat MUST seat you: iteration 15
-			#  left you in the lobby with walking off - the "stuck" the user saw)
-		_place_origin(false)
-		needs_recenter = false
+	_reseat_update()
+	_hand_off_apply()
 	_update_hand_poses()
 	_update_hand_grade(delta)
 	_update_retro(delta)
 	_update_bounds(delta)
+	if hand_cfg_on:
+		_hand_cfg_tick(delta)                  # (iteration 93) the guided hand set-up: the game is paused, only the hands and the note run
+		_hint_finish()
+		_rig_guard(head_start, origin_start, delta)
+		return
 	_flick_update(delta)
 	_name_machine_guard(delta)
 	_update_poke(delta)
@@ -257,6 +261,11 @@ func _process(delta: float) -> void:
 	_update_pill(delta)
 	_update_gun(delta)
 	_update_items(delta)
+	_tuner_tick(delta)
+	_mp_update(delta)
+	_online_tick(delta)                        # (iteration 100) the VR mark in online play
+	_vrl_tick(delta)                           # (iteration 101) the VR ONLY lobby (its switch, the removal of players without the mod)
+	_share_tick(delta)                         # (iteration 101) your head, hands, item and gun to the other mod players, and theirs at their seats
 	_paper_update(delta)
 	_update_cuffs(delta)
 	_update_brief(delta)

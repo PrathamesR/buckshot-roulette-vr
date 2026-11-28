@@ -53,6 +53,8 @@ const FINGER_ALIASES := ["signature machine button", "release form on table"]   
 
 const LASER_ALIASES := ["double yes", "double no"]   # at the table only these still need the pointer
 
+const PRESS_ALIASES := ["double yes", "double no"]   # (iteration 43) ...and they are pressed with a fingertip too (no trigger needed)
+
 const POKE_PAD_M := 0.02                           # how far off a button still counts as touching it
 
 const GUN_MODEL_GRIP := Vector3(0.01, -2.86, -0.217) # the point of the narrow neck of the stock (behind the trigger guard) that your hand closes around (model units; barrel +Y, up +Z, right +X)
@@ -131,6 +133,7 @@ void fragment() {
 var origin: XROrigin3D
 
 var xr_cam: XRCamera3D
+var xr_vp: SubViewport              # the viewport the headset is drawn from (vr_boot.gd makes it; the grip tuner room gives it a world of its own)
 
 var fx_root: Node3D
 
@@ -177,6 +180,7 @@ var t_alive := 0.0
 var needs_recenter := true
 
 var recenter_at := 1.5
+var recenter_keep_yaw := false     # (iteration 90) the pending re-seat keeps your facing (only your place is put right): after a size change from the pause menu
 
 var glide := true
 
@@ -247,7 +251,6 @@ var hint_nodes: Array = []        # every "interaction branch" in the main scene
 
 var postfx_nodes: Array = []      # the game's screen-copy post effects (hidden in VR)
 
-var hand_res := {}                # "right_open" / "left_open" / "right_fist" -> Mesh
 
 var poke_in := {}                  # "side|branch id" -> fingertip is inside it right now
 
@@ -264,8 +267,52 @@ var btn_held := {}                 # cap id -> time a finger last held it
 var poke_boxes: Array = []         # boxes of pressable things a fingertip is close to (brackets)
 
 var gun_state := 0                  # 0 on the table, 1 in your hand (aiming), 2 fired (the game plays the shot), 3 handed back, 4 put it down!, 5 set down
+var gun_banged := false             # the shot went off (gun state 2); (iteration 92) here because _gun_pose (17) needs it
+var gun_keep := false               # (iteration 33; moved here in 93) the turn goes on after this shot: the gun stays in your hand
+var gun_rack_early := false         # (iteration 93) the pump was racked while the game still finished its shot (the gun kept): no rack is needed once it is back
 
 var item_hand: Hand = null          # the hand carrying an item out of the box
+var item_fist := "fist"              # (iteration 74) the hand shape that holds the item in item_hand (ITEM_HOLD's 5th entry); (75) "tuned": the shape made at run time from the grip tuner's finger values
+var item_tune := {}                  # (iteration 75) the grip tuner's values for the item in the hand (40_grip_tuner.gd: "adj", "pos", "rot", "scale"); {} = none
+const HAND_DEFAULT_MM := Vector3(54.0, -24.0, -93.0)   # (iteration 135) the user's calibration in the hand room (Sat 2026-11-28; before: (-6, -4, -53) from iteration 112); the start value and what Reset gives
+const HAND_DEFAULT_TILT_DEG := Vector3(-3.0, 21.0, 18.0)   # (iteration 135) ... and its tilt (pitch, yaw, roll; the baked hand was tilted against the grip frame)
+const HAND_OFF_MAX_MM := 200                # (iteration 93) the largest hand correction (mm) that is read from the settings file
+const HAND_BASE_BACK_MM := 20.0              # (iteration 95) the baked hand's fist centre lies about 20 mm in front of its grip point; every hand is moved back by this, so the centre of the hand sits on the controller's grip point (OpenXR: the centre of the closed fist)
+var hand_off := HAND_DEFAULT_MM                # (iteration 93) where your hand sits against the controller, in mm (right hand's grip frame; the left is mirrored): x sideways (+ toward the thumb side), y up, z forward (+ away from you)
+const TRIGGER_ON := 0.7
+const TRIGGER_OFF := 0.35
+var trigger_anim := false                   # (iteration 93) pulling the trigger on an item also plays the game's own animation for taking it (off: the trigger is only another way to squeeze the grip)
+var paper_tone := 0.85                      # (iteration 93) how bright the god letter ends up ON SCREEN (after the game's grading), 0.3 .. 1.0 (pause menu, LOOK)
+var paper_gmats: Array = []                 # (iteration 93) the letter copy's graded materials (the grading uniforms are kept up to date, see _update_hand_grade)
+var hand_cfg_on := false                    # (iteration 93) the hand room is running (inside the pause)
+var hand_cfg_step := 0                      # -1 waiting for / holding the arms-out pose, 2 the result is shown (94: the one-hand steps 0 and 1 are gone)
+var hand_cfg_t := 0.0
+var hand_cfg_prev := Vector3.ZERO           # the offset before the room (B / Y puts it back)
+var hand_cfg_room: Node3D = null    # (iteration 93) the plain "room" of the hand set-up (its own world for the headset, lights and two glowing balls)
+var hand_cfg_world: World3D = null
+var hand_cfg_prev_world: World3D = null   # the headset viewport's world before the room
+var hand_cfg_hidden: Array = []     # what the room hid (fx_root nodes), shown again when it ends
+var hand_cfg_ghosts: Array = []     # (iteration 108) the glowing hands of the room (left, right)
+var hand_cfg_vsum := Vector3.ZERO  # (108) the sum of the readings while the controllers are held still (mm)
+var hand_cfg_res := Vector3.ZERO   # (108) the result shown (mm)
+var hand_cfg_ctrls: Array = []      # (iteration 109) the stylised controllers drawn at the real tracked pose (left, right)
+var hand_cfg_lines: Array = []      # ...and the thin line from each controller's grip point to its glowing hand's mark
+var hand_cfg_balls: Array = []      # its two balls (left, right): lime while that hand is out to the side
+var hand_cfg_span := 0.0            # the arm span (between the two controllers, real metres) read in the arms-out pose
+var hand_cfg_est_mm := 0.0          # the forward correction worked out from it
+var hand_cfg_fake := {}                     # (tests) side -> {"by": bool}: B / Y pressed
+var hand_cfg_sum := 0.0                    # (94) the spans read while the pose is held (their mean is the arm span)
+var hand_cfg_n := 0
+var hand_cfg_done_t := 0.0                 # (94) seconds the result has been shown
+var hand_off_raw := {}                      # (iteration 93) per side: the controller's own tracked transform, and what was written
+var hand_off_out := {}
+var grip_size_match := true          # (iteration 75) every mode holds an item at its single-player size (the multiplayer table items are smaller)
+var sp_item_vol := {}              # (iteration 85) item name -> its volume (m^3) as held in single player, learnt each time and saved: the multiplayer item is brought to it
+var grip_room_open := false          # (iteration 76) the grip tuner room is open (41_grip_room.gd): its own world, nothing of the game runs
+var gr_dirty := false                # (76) the room's hand, handles and item are rebuilt next frame
+var room_joint := ""                 # (76) the bone whose bend / side / twist the joint panel shows (a handle was picked)
+var gr_msg := ""                     # (76) why the pause menu's "Grip tuner room" button could not open it (shown for gr_msg_t seconds)
+var gr_msg_t := 0.0
 
 var item_node: Node3D = null        # the item (the game's own node)
 
@@ -306,6 +353,19 @@ var rit_final := false              # the beer takes the last shell
 var rit_drink := 0.0
 
 var rit_hand2: Hand = null          # the second hand on the magnifying glass
+var med_state := 0                   # the medicine: 0 strip in the box, 1 strip out, 2 the pill flies to the other hand, 3 the pill is in that hand (29; here since 03 reads it)
+var med_hand: Hand = null            # ...the hand that pulls the strip / holds the pill
+var item_check_node: Node = null     # (iteration 92) the held item whose grip was logged (40 _hold_check)
+var beer_tab_state := 0             # (iteration 91) the beer can's pull tab: 0 = shut, 1 = pinched by the other hand and being lifted (open is kept on the can itself)
+var beer_tab_k := 0.0               # how far the tab has been lifted (0 = flat, 1 = all the way up)
+var beer_tab_rel := Transform3D.IDENTITY   # (iteration 93) the pinching hand's visual in the tab's own space: the hand is fixed to the tab while it is pinched
+var beer_tab_rel0 := Transform3D.IDENTITY  # (iteration 107) ...where the hand was when it pinched (it glides from there onto the tab: beer_tab_rel puts the two fingertips on the tab)
+var beer_tab_g := 1.0               # ...how far that glide is (0..1)
+var beer_tab_start := Vector3.ZERO  # the other hand's reach point in the can's own space when it pinched the tab
+var beer_tab_down := false          # the squeeze of the other hand was on last frame
+var beer_tab_par: Node3D = null     # the can the tab state belongs to
+var beer_tab_hint_t := 0.0          # seconds until the "open the tab first" note may come again
+var beer_pop_snd: AudioStreamWAV = null
 
 var mag_seen := false               # the shell was seen through the glass: the glass is spent, it has to be broken to go on
 
@@ -348,8 +408,50 @@ var gun_sup_ok := false
 var gun_sup_hand: Hand = null      # (iteration 37) the other hand holds the gun somewhere along the barrel (any time, any hand)
 
 var gun_sup_down := {}
+var gun_sup_n := 0                 # (iteration 87) which grip of the second hand (1..4, see 40 _gun2_grips) the holding hand has; 0 = the plain hold
+var gun_prev_hand: Hand = null     # (iteration 87) the free hand that is near one of the second-hand grips: it shows that grip
+# (iteration 113) The hand stays stuck to the gun for as long as the gun moves away from the controller after you let go (the put-down onto the table, the game's
+# own gun taking over): it rides with the gun and then glides back to the controller, instead of snapping back to the controller at once (the "slip").
+var gun_stick_hand: Hand = null
+var gun_stick_tgt: Node3D = null              # what it is stuck to (our copy of the gun, later the game's own gun)
+var gun_stick_rel := Transform3D.IDENTITY     # the hand's frame in the frame of that node
+var gun_stick_pose := ""                      # the hand shape it had (kept while stuck)
+var gun_stick_t := 0.0                        # seconds since it was stuck
+var gun_stick_back := -1.0                    # >= 0: gliding back to the controller (seconds so far)
+var gun_stick_from := Transform3D.IDENTITY    # where the hand was when the glide back began
+# (iteration 114) The controller model of the hand set-up (and of the Hands page) can be moved and turned with +/- buttons, so that it can be lined up with the
+# real controller. Temporary (the user asks for the buttons to be removed later). mm in the hand frame (x toward the thumb side, y up, z forward; the left
+# hand mirrored), degrees (pitch about x, yaw about y, roll about z).
+const HCTRL_STEP_MM := 5.0
+const HCTRL_STEP_DEG := 5.0
+var hand_ctrl_mm := Vector3.ZERO
+var hand_ctrl_deg := Vector3.ZERO
+# (iteration 132) The hand's tilt against the controller (degrees: pitch about x, yaw about y, roll about z of the grip frame; the left hand mirrored). The baked
+# hand was put on the controller by an axis swap, never measured, so a tilt is likely; it turns the whole grip frame (hand, items, gun) about its centre.
+# The user sets it (and the hand's place, hand_off) with the floating buttons of the hand room; the numbers then become the defaults and the buttons go.
+const HAND_STEP_MM := 5.0
+const HAND_STEP_DEG := 3.0
+const HAND_TILT_MAX_DEG := 90.0
+var hand_tilt_deg := HAND_DEFAULT_TILT_DEG
+var hand_cfg_glove := false         # (iteration 134) the hand room opens straight into the manual buttons; true: the old glove matching first (tests)
+# (iteration 117) A hand that stops being drawn on the gun (let go, put down, the shot over) glides back to its controller instead of jumping.
+const HAND_BACK_S := 0.2
+var hand_back := {}                 # side -> [world transform it was drawn at, seconds so far]
+var hand_role_prev := {}            # side -> it was drawn by the gun code last frame
+# (iteration 118) After the bang the game's eject animation tips its own shotgun to the side (the player racks it); the copy in your hand followed
+# every part of it, so the whole gun slid sideways in your hand. The body (the biggest part) is now kept where it was when the gun was taken; the other
+# parts (the pump, the shell) still move, relative to the body.
+var gun_body_i := -1                       # index in gun_pairs of the body
+var gun_body_rest := Transform3D.IDENTITY  # the body in the game gun's frame when the copy was made
+var gun_body_off := 0.0                    # how far the game moved the body this frame (cm, for the trace)
+var gun_prev_n := 0
+var gun_prev_k := 0.0              # 0..1: how far the shown hand has glided onto the grip
 
 var gun_pump_hand: Hand = null     # (iteration 37) the hand on the pump of the gun in your hand sits on the pump (it slides with it)
+var world_hit_alias := ""           # the click target the pointing ray is on ("" = none)
+var heaven_mgr: Node = null        # (iteration 91) the bad ending's own manager ("heaven manager"), found when asked for
+var panel_alpha_on := false        # (iteration 91) the panel reads the window's own transparency (the bad ending draws black text)
+var gun_pump_n := 0                # (iteration 91) the second-hand grip (see gun_sup_n) the hand on the pump shows instead of the plain fist; 0 = none made
 
 var brief_node: Node = null        # the game's "briefcase machine" (its end-of-game case)
 
@@ -368,14 +470,20 @@ var nm_locked := false             # the name is in: keys and waiver are shut fo
 var nm_lock_t := 0.0
 
 var inv_dealer := false             # (iteration 33) the inverter / phone is held with the dealer's own hand shape
+var dealer_hand_items := false      # (iteration 96) OFF: the inverter and the phone are held with YOUR hand and the grip made in the grip room, in every mode; true brings the old dealer-hand hold back (the offline tests of that code set it)
+var hand_whole := {}                # (iteration 97) side -> [turn, shift] of the whole palm (grip frame, real metres) the item held in that hand asks for; the hold code sets it each frame, _update_hand_poses takes it (so it lapses when the item is let go)
 
+var inv_knob_hand: Hand = null     # (iteration 59) the hand that turns the inverter's dial (hand shape "knob")
+var tab_hand: Hand = null          # (iteration 71) the hand that holds the jammer like a tablet by its edge (hand shape "tab")
+var mph_dealer_hand: Hand = null   # (iteration 59) a multiplayer-only item (the remote) held with a dealer hand shape: that hand
 var dealer_key := ""               # (iteration 34) ...its entry in hh.poses
 
 var dealer_sp := {}                # ...and its numbers (for this hand)
 
 var tut_loaded := false
 
-var tut_enabled := true            # (iteration 36) the check box on the bathroom sign
+var tut_enabled := true            # (iteration 36) the check box on the bathroom sign (single player)
+var tut_enabled_mp := true         # (iteration 93) the tutorial words in multiplayer: its own switch, on for the first playthrough
 
 var help_check_on := true
 
@@ -388,12 +496,24 @@ var gun_need_rack := false         # (iteration 33) the gun was kept after a bla
 var nm_hidden := false
 
 var gun_hand: Hand = null
+var pp_kind := ""                  # (35_paper.gd) a paper letter in play: "waiver" (name machine) or "god"
+var pp_hand: Hand = null           # (35_paper.gd) the hand that holds it
 
 var gun_prop: Node3D = null         # the shotgun in your hand (ours; the game's one is hidden meanwhile)
 
 var gun_ctl: Node = null            # the game's ShotgunShooting
+var gun_col: StaticBody3D = null    # its collider: layer 0 while the gun is held / being shot
 
 var gun_main: Node3D = null         # "shotgun main parent"
+
+var gun_src: Node3D = null          # (iteration 51) where the gun's meshes are, when not under gun_main (multiplayer: the centerpiece shotgun)
+
+var mpj_hand: Hand = null             # (iteration 93: moved here from 39) the hand that holds the jammer while you choose whom to jam
+var mpj_fist := ""                 # (iteration 93) the hand shape the jammer was taken with (the tuned grip or "tab"): kept while its screen is in the hand
+var mph_hand: Hand = null             # (iteration 93: moved here from 38) the hand that holds the item taken from the briefcase / used in a match
+var mph_mode := ""                 # "", "case" (an item from the briefcase), "item" (one of yours, to use)
+
+var mpi_shell := ""                 # (iteration 51) multiplayer: the shell in the chamber, as the host told it after a magnifier / beer request
 
 var gun_branch: Node = null         # the "shotgun" InteractionBranch
 
@@ -419,6 +539,7 @@ var gun_put_t := -1.0               # glide into the game's own gun: -1 = not gl
 
 var gun_rest_box := AABB()
 
+var gun_rest_xf := Transform3D.IDENTITY   # the game's shotgun as it lies on the table (moved here in 112: the dealer aim reads it)
 var gun_rest_ok := false
 
 var gun_put_label: Label3D
@@ -439,6 +560,8 @@ var restroom_stage := false        # something here must be pressed with a finge
 
 var pill_menu_active := false
 
+var cig_pk_state := 0               # 0 pack closed, 1 open (a cigarette sticks out), 2 the other hand holds the cigarette
+
 var pill_yes: Node
 
 var pill_no: Node
@@ -458,6 +581,8 @@ var pill_prop: MeshInstance3D      # the copy in your hand
 
 var pill_hand: Hand
 
+var pill_cap_hand: Hand = null     # (iteration 91) the hand that has the pill bottle's cap (twisting it off, or holding it)
+var pill_cap_state := 0            # 0 the cap is on the bottle, 1 a hand twists it, 2 the cap is off and in that hand, 3 the cap was let fall
 var pill_state := 0                # 0 on the desk, 1 in your hand, 2 sliding back
 
 var pill_busy := false             # swallowed: the game runs its own fade, the bottle stays gone
@@ -477,10 +602,15 @@ var orig_leg: VisualInstance3D     # the game's own leg mesh (hidden, except whi
 var orig_leg_on := false
 
 var hand_lit := true               # hands are lit by the game's lights (off: the old flat, always-bright look)
+var fing_on := true                # (iteration 105) per-finger tracking when the runtime reports finger data (settings: finger_tracking; 47_fingers.gd)
+var hand_tone := 1                 # (iteration 74) how bright the lit hands are: 0 dark, 1 normal, 2 light (HAND_TONES)
 
 var club_pending := false          # the lobby stays until you have stepped through the door
 
 var club_nodes: Array = []
+
+var mp_laser := false              # (iteration 49) the laser in a multiplayer match (pause menu; off: hands only)
+var vr_name_tag := false           # (iteration 100) " [VR]" added to your Steam name while you are in a lobby (pause menu, GAME; off: your name is never touched)
 
 var pause_open := false
 
