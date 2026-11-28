@@ -158,7 +158,7 @@ func _update_brackets() -> void:
 	br_verts.clear()
 	br_cols.clear()
 	bracket_shown = ""
-	if _in_main_scene() and xr_cam != null and not ui_active:
+	if (_in_main_scene() or _in_mp_match()) and xr_cam != null and not ui_active:   # ((iteration 50) and in a multiplayer match)
 		var head := xr_cam.global_position
 		var hover_br: Node = null
 		if interaction != null and is_instance_valid(interaction) and world_hit and _laser_wanted():
@@ -166,6 +166,7 @@ func _update_brackets() -> void:
 			if br != null and is_instance_valid(br) and bool(br.get("interactionAllowed")) and not _hint_hidden(br) \
 					and not _alias_locked(_alias_of(br)):
 				hover_br = br
+		# (iteration 51) multiplayer: as in single player, only what a hand is at gets a frame (39_mp_items.gd, _mp_hands)
 		# dim hints for everything you can click right now (while you are moving around the building)
 		if hint_dim and (mode == "follow" or walk_to_table):
 			var a := 0.30 + 0.10 * sin(t_alive * 3.0)
@@ -196,7 +197,7 @@ func _update_brackets() -> void:
 			if ddo.is_empty():
 				_add_bracket_for_box(dbox, head, dcol, true)
 			else:
-				_add_bracket_face(ddo, head, dcol, true)
+				_add_bracket_face(ddo, head, dcol, true, false, true)
 		if hover_br != null:
 			var hbox := _branch_world_box(hover_br, false)
 			if hbox.size.x < 0.0:
@@ -208,7 +209,7 @@ func _update_brackets() -> void:
 			if odh.is_empty():
 				_add_bracket_for_box(hbox, head, col, true)
 			else:
-				_add_bracket_face(odh, head, col, true)
+				_add_bracket_face(odh, head, col, true, false, PRESS_ALIASES.has(_alias_of(hover_br)))
 			bracket_shown = str(hover_br.get("interactionAlias"))
 		# a fingertip is close to something you press by hand: frame it
 		for pb in poke_boxes:
@@ -217,9 +218,22 @@ func _update_brackets() -> void:
 				if (pb as Dictionary).has("flat"):
 					_add_bracket_flat((pb as Dictionary)["flat"], head, pcol, true, true)
 				elif (pb as Dictionary).has("face"):
-					_add_bracket_face((pb as Dictionary)["face"], head, pcol, true, true)
+					_add_bracket_face((pb as Dictionary)["face"], head, pcol, true, true, bool((pb as Dictionary).get("up", false)))
+				elif (pb as Dictionary).has("quad"):
+					_add_bracket_quad((pb as Dictionary)["quad"], head, pcol)
 			else:
 				_add_bracket_for_box(pb, head, pcol, true, true)
+	elif _in_heaven() and xr_cam != null:
+		# (iteration 91) the bad ending's door: the game only frames it for a controller pointer, so the mod draws its own frame
+		var door := _heaven_door()
+		if door != null:
+			var dbx := _branch_world_box(door, false)
+			if dbx.size.x >= 0.0:
+				var on_door := world_hit and world_hit_alias == str(door.get("interactionAlias"))
+				if on_door:
+					_add_bracket_for_box(dbx, xr_cam.global_position, Color(0.35, 1.0, 0.45, 0.95), true)
+				else:
+					_add_bracket_for_box(dbx, xr_cam.global_position, Color(1.0, 1.0, 1.0, 0.6 + 0.3 * sin(t_alive * 3.0)), true)
 	bracket.visible = br_verts.size() > 0
 	if br_verts.size() > 0:
 		bracket_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -259,7 +273,7 @@ func _add_bracket_for_box(box: AABB, head: Vector3, col: Color, strong: bool, ti
 
 # "[ ]" drawn in the plane spanned by right and up around the point c2, half-width hw, half-height hh (dist = how far your head
 # is, for the line width). The plane is the caller's choice: facing your head (the old way) or the object's own plane.
-func _add_bracket_shape(c2: Vector3, right: Vector3, up: Vector3, hw: float, hh: float, dist: float, col: Color, strong: bool, tight: bool) -> void:
+func _add_bracket_shape(c2: Vector3, right: Vector3, up: Vector3, hw: float, hh: float, dist: float, col: Color, strong: bool, tight: bool, snug := false) -> void:
 	var ws := BRACKET_UNIT           # not the world scale: when you are smaller, the things are smaller and so are their frames
 	# "tight" = things you press with a fingertip (TV buttons, pill bottle): hug the real shape
 	var minh := (BRACKET_MIN_M if strong else BRACKET_MIN_DIM_M) * ws
@@ -272,6 +286,8 @@ func _add_bracket_shape(c2: Vector3, right: Vector3, up: Vector3, hw: float, hh:
 	var pad := BRACKET_PAD_M * ws + 0.05 * maxf(hw, hh)
 	if tight:
 		pad = 0.004 * ws + 0.10 * maxf(hw, hh)
+	if snug:
+		pad = 0.002 * ws                 # (iteration 42) the caller's size is the thing's own outline: next to no padding
 	var sc := 1.0 + (0.03 * sin(t_alive * 7.0) if strong else 0.0)
 	hw = (hw + pad) * sc
 	hh = (hh + pad) * sc
@@ -303,6 +319,15 @@ func _add_bracket_flat(box: AABB, head: Vector3, col: Color, strong: bool, tight
 	if dist < 0.01:
 		return
 	_add_bracket_shape(c, Vector3.RIGHT, Vector3.BACK, box.size.x * 0.5, box.size.z * 0.5, dist, col, strong, tight)
+
+# (iteration 42) A frame on the table that is turned the way the thing lies: {"c": middle, "r": its long direction, "b": across,
+# "hw", "hh": half sizes}. For long thin things (handsaw, magnifying glass) the world-aligned frame was far bigger than the thing.
+func _add_bracket_quad(q: Dictionary, head: Vector3, col: Color) -> void:
+	var c: Vector3 = q["c"]
+	var dist := head.distance_to(c)
+	if dist < 0.01:
+		return
+	_add_bracket_shape(c, q["r"], q["b"], float(q["hw"]), float(q["hh"]), dist, col, true, true, true)
 
 # The click box of a branch in its own orientation: {"center", "basis", "half"} (half = half extents along the basis axes), or {}.
 func _branch_oriented(br: Node, visible_only: bool) -> Dictionary:
@@ -339,7 +364,7 @@ func _branch_oriented(br: Node, visible_only: bool) -> Dictionary:
 
 # Frame lying on the face of an oriented box that looks at you: the door's plane for a door, the button's face for a button.
 # A slab (a door, a plate) uses its big face; a chunky box uses whichever face looks most at your head.
-func _add_bracket_face(od: Dictionary, head: Vector3, col: Color, strong: bool, tight := false) -> void:
+func _add_bracket_face(od: Dictionary, head: Vector3, col: Color, strong: bool, tight := false, up_face := false) -> void:
 	var bs: Basis = od["basis"]
 	var half: Vector3 = od["half"]
 	var center: Vector3 = od["center"]
@@ -357,7 +382,15 @@ func _add_bracket_face(od: Dictionary, head: Vector3, col: Color, strong: bool, 
 	for i in 3:
 		if i != ni:
 			mid = minf(mid, float(hv[i]))
-	if float(hv[ni]) > 0.5 * mid:
+	if up_face:
+		# (iteration 43) a button on the table: the frame lies on its top, not on the side that looks at you
+		var bu := -1.0
+		for i in 3:
+			var du := absf((axes[i] as Vector3).dot(Vector3.UP))
+			if du > bu:
+				bu = du
+				ni = i
+	elif float(hv[ni]) > 0.5 * mid:
 		var bd := -1.0
 		for i in 3:
 			var dd := absf((axes[i] as Vector3).dot(to_head))
@@ -365,7 +398,10 @@ func _add_bracket_face(od: Dictionary, head: Vector3, col: Color, strong: bool, 
 				bd = dd
 				ni = i
 	var n: Vector3 = axes[ni]
-	if n.dot(to_head) < 0.0:
+	if up_face:
+		if n.dot(Vector3.UP) < 0.0:
+			n = -n
+	elif n.dot(to_head) < 0.0:
 		n = -n
 	var ia := (ni + 1) % 3
 	var ib := (ni + 2) % 3
@@ -382,7 +418,7 @@ func _pk_flat(box: AABB) -> void:
 func _pk_face(br: Node) -> void:
 	var od := _branch_oriented(br, false)
 	if not od.is_empty():
-		poke_boxes.append({"face": od})
+		poke_boxes.append({"face": od, "up": PRESS_ALIASES.has(_alias_of(br))})
 		return
 	var bx := _branch_world_box(br, false)
 	if bx.size.x >= 0.0:

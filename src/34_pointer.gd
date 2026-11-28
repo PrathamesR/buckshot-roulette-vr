@@ -2,9 +2,7 @@
 # (Part of the Buckshot Roulette VR mod. Chain position 34: this file extends 33_items.gd; see src/README.md.)
 extends "33_items.gd"
 
-const TRIGGER_ON := 0.7
 
-const TRIGGER_OFF := 0.35
 
 const STICK_BOTH_MS := 450                         # (iteration 36) both sticks clicked within this long = the Virtual Desktop overlay: the game does nothing
 
@@ -20,21 +18,26 @@ uniform sampler2D tex : filter_nearest;
 uniform float brightness = 1.0;
 uniform float black_cut = 0.03;
 uniform vec3 bg = vec3(0.0);
+uniform float alpha_mode = 0.0;      // (iteration 91) 1: the window's own transparency is the alpha (the bad ending's text is black)
 vec3 to_linear(vec3 c) {
 	vec3 t = step(vec3(0.04045), c);
 	return mix(c / 12.92, pow((c + vec3(0.055)) / 1.055, vec3(2.4)), t);
 }
 void fragment() {
-	vec3 c = texture(tex, UV).rgb;
+	vec4 tx = texture(tex, UV);
+	if (alpha_mode > 0.5) {
+		ALBEDO = to_linear(tx.rgb) * brightness;
+		ALPHA = tx.a;
+	} else {
+	vec3 c = tx.rgb;
 	c = max(c - bg - vec3(black_cut), vec3(0.0));
 	vec3 l = to_linear(c) * brightness;
 	float a = clamp(max(l.r, max(l.g, l.b)), 0.0, 1.0);
 	ALBEDO = (a > 0.0001) ? l / a : vec3(0.0);
 	ALPHA = a;
+	}
 }
 """
-
-var world_hit_alias := ""           # the click target the pointing ray is on ("" = none)
 
 var panel: MeshInstance3D
 
@@ -117,11 +120,14 @@ func _update_pointer() -> void:
 	var feed := res
 	if not res.is_empty() and _alias_locked(_hit_alias(res)):
 		feed = {}                       # a game item before you sit down: the laser passes it by
+	if not _mp_feed_ok():
+		feed = {}                       # (iteration 44) a multiplayer match where the game is not picking 3D things now
 	if mouse_ray != null and is_instance_valid(mouse_ray):
 		mouse_ray.set("result", {} if (phys or (restroom_stage and not pill_menu_active) or help_hover) else feed)
 
 	# 2D interface panel: clickable in the menus and for the pill question; display only elsewhere in the building
-	if panel_visible and not phys and (not _in_main_scene() or pill_menu_active):
+	# (iteration 91) in the bad ending the panel only counts once RETRY / EXIT are live: before, the (blank) panel took the click meant for the door
+	if panel_visible and not phys and (not _in_main_scene() or pill_menu_active) and _mp_panel_live() and (not _in_heaven() or _heaven_menu_live()):
 		var px := _ray_panel(h.ray_o, h.ray_d)
 		if px.x >= 0.0 and (pill_menu_active or last_panel_dist < world_hit_dist):
 			ui_active = true
@@ -182,6 +188,8 @@ func _ui_button(px: Vector2, pressed: bool) -> void:
 	get_tree().root.push_input(ev, true)
 
 func _world_button(pressed: bool) -> void:
+	if _mp_world_click(pressed):
+		return                            # (iteration 44) a multiplayer match: the game's own click, no fake mouse event
 	# A real mouse click far outside any 2D control: the game's InteractionManager sees it in _input.
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
@@ -210,6 +218,10 @@ func _stick_pending() -> void:
 		_gun_cal_toggle()
 	elif hh.side == "left":
 		_recenter_by_hand()
+	else:
+		_pt_mark("right stick")                  # (iteration 142) 48_playtest.gd
+
+var trig_test := {}                   # (iteration 127) tests: side -> the trigger value _update_buttons reads
 
 func _update_buttons() -> void:
 	_stick_pending()
@@ -220,8 +232,9 @@ func _update_buttons() -> void:
 		var c := hh.grip
 
 		# trigger = click
-		var trig := c.get_float("trigger")
-		var down := trig > TRIGGER_ON or (hh.trigger_down and trig > TRIGGER_OFF) or c.is_button_pressed("trigger_click")
+		var tt := trig_test.has(hh.side)                   # tests: a trigger value for this side
+		var trig := float(trig_test[hh.side]) if tt else c.get_float("trigger")
+		var down := trig > TRIGGER_ON or (hh.trigger_down and trig > TRIGGER_OFF) or (not tt and c.is_button_pressed("trigger_click"))
 		if down and not hh.trigger_down:
 			if hh != active_hand:
 				active_hand = hh
@@ -243,9 +256,12 @@ func _update_buttons() -> void:
 				_ui_button(ui_px, true)
 			else:
 				_note_click_target()
-				if not _laser_click_blocked():
+				if not _laser_click_blocked(hh):
 					_world_button(true)
 					hh.world_click_sent = true
+					var kb = interaction.get("activeInteractionBranch") if interaction != null and is_instance_valid(interaction) else null
+					if kb != null and is_instance_valid(kb) and _alias_of(kb) == KEY_ALIAS and _key_name(kb) != "enter":
+						key_last_t = t_alive             # (iteration 108) a key pressed with the laser counts too
 			print("VRBoot: ", hh.side, " trigger  ui=", ui_active, " hit=", _describe_hit(),
 				"" if ui_active or hh.world_click_sent else "  (not clickable with the laser)")
 		elif not down and hh.trigger_down:
@@ -296,7 +312,7 @@ func _update_buttons() -> void:
 			var oth: Hand = right_hand if hh == left_hand else left_hand
 			if oth.stick_click_down or now_ms - oth.stick_click_ms < STICK_BOTH_MS:
 				stick_pend_hand = null                 # both sticks: nothing happens
-			elif hh.side == "left" or (gun_state == 1 and gun_hand == hh and gun_prop != null and not pause_open):
+			else:                                    # (iteration 142) the right stick alone: a playtest mark (_stick_pending)
 				stick_pend_hand = hh
 				stick_pend_due = now_ms + STICK_BOTH_MS
 		hh.stick_click_down = click
@@ -337,13 +353,37 @@ func _stick_axis(v: float, current: int) -> int:
 	return current
 
 # Things you press with a finger (TV, pills, bathroom door) ignore the laser completely.
-func _laser_click_blocked() -> bool:
+func _laser_click_blocked(hh: Hand = null) -> bool:
 	if _physical_only():
 		return true
 	if interaction == null or not is_instance_valid(interaction):
 		return false
 	var br = interaction.get("activeInteractionBranch")
+	if br != null and is_instance_valid(br) and _alias_of(br) == KEY_ALIAS and _key_enter_wait(br):
+		return true                          # (iteration 108) the laser too: ENTER right after another key waits (see _key_enter_wait)
+	if not trigger_anim:
+		# (iteration 93) the game's own take-the-item animation is not played by the trigger (it is another way to squeeze the grip, see _read_hand_inputs)
+		# (iteration 107) ...for every item, not only the branches called "item": the cigarette pack and the beer can still played it (the branch
+		# is also known by its item name, and the trigger is pulled with the hand on the item, where the laser may point at nothing at all)
+		if br != null and is_instance_valid(br):
+			var al := str(br.get("interactionAlias"))
+			if al == "item" or al.contains("briefcase intake"):
+				return true
+			var nm = br.get("itemName")
+			if nm != null and str(nm) != "":
+				return true
+		if hh != null and _item_in_reach(hh):
+			return true
 	return br != null and is_instance_valid(br) and _is_poke(br)
+
+# (iteration 107) A hand (its squeeze point) at an item of the table: the trigger is then the squeeze that takes it, never the game's click.
+func _item_in_reach(hh: Hand) -> bool:
+	if hh == null or hh.grip == null or interaction == null or not is_instance_valid(interaction):
+		return false
+	var ws := world_scale
+	var reach: Vector3 = hh.grip.global_transform * (Vector3(0.0, 0.0, -0.05) * ws)
+	var pk: Array = _titem_pick(interaction, reach)
+	return pk.size() >= 2 and pk[0] != null and float(pk[1]) <= TITEM_GRAB_M * 2.0 * ws
 
 func _describe_hit() -> String:
 	if ui_active:
@@ -381,7 +421,14 @@ func _make_panel() -> void:
 	fx_root.add_child(panel)
 
 func _update_panel() -> void:
-	panel.visible = panel_visible
+	var heaven := _in_heaven()
+	if heaven != panel_alpha_on:
+		panel_alpha_on = heaven                          # (iteration 91) the bad ending draws black text: read the window's real transparency there
+		panel_mat.set_shader_parameter("alpha_mode", 1.0 if heaven else 0.0)
+		_monitor_apply()
+		panel_mat.set_shader_parameter("tex", _ui_tex())
+		print("VRBoot: the bad ending (heaven) scene: ", "the panel reads the window's own transparency" if heaven else "the panel is back to normal")
+	panel.visible = panel_visible and _mp_panel_live() and not (heaven and _heaven_covered())
 	if not panel_visible:
 		return
 	var main_scene := _in_main_scene()

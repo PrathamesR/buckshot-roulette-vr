@@ -86,6 +86,7 @@ func _diagnostics(delta: float) -> void:
 		" bounds=", bounds_on, " wall_fade=", snappedf(wall_fade, 0.01), " doors_open=", gap_bath_open, "/", gap_back_open,
 		" restroom=", restroom_stage, " pills=", pill_menu_active,
 		" tv=", tv_state, " pill=", pill_state, " pause=", pause_open, _text_diag())
+	_log_flush("5 s")
 
 func _load_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -102,8 +103,28 @@ func _load_settings() -> void:
 		comfort_vignette = bool(cfg.get_value("vr", "vignette", true))
 		hint_dim = bool(cfg.get_value("vr", "hint_dim", false))
 		hand_lit = bool(cfg.get_value("vr", "hand_lit", true))
+		hand_tone = clampi(int(cfg.get_value("vr", "hand_tone", 1)), 0, HAND_TONES.size() - 1)
+		fing_on = bool(cfg.get_value("vr", "finger_tracking", true))      # (iteration 105)
 		size_gesture = bool(cfg.get_value("vr", "size_gesture2", false))
 		help_sign = bool(cfg.get_value("vr", "help_sign", true))
+		mp_laser = bool(cfg.get_value("vr", "mp_laser", false))
+		vr_name_tag = bool(cfg.get_value("vr", "name_tag", false))
+		grip_size_match = bool(cfg.get_value("vr", "grip_size_match", true))
+		paper_tone = clampf(float(cfg.get_value("vr", "paper_tone", 0.85)), 0.3, 1.0)
+		trigger_anim = bool(cfg.get_value("vr", "trigger_anim", false))
+		# (iteration 108) the hand set-up gives all three (sideways and up under their own names: the values iteration 93 left under hand_off_x / _y are not read)
+		hand_off = Vector3(clampf(float(cfg.get_value("vr", "hand_match_x", 0.0)), -HAND_OFF_MAX_MM, HAND_OFF_MAX_MM), \
+			clampf(float(cfg.get_value("vr", "hand_match_y", 0.0)), -HAND_OFF_MAX_MM, HAND_OFF_MAX_MM), \
+			clampf(float(cfg.get_value("vr", "hand_off_z", 0.0)), -HAND_OFF_MAX_MM, HAND_OFF_MAX_MM))
+		if not bool(cfg.get_value("vr", "hand_set112", false)):     # (iteration 112) once: the values the user liked in the hand room replace what was saved (the 110 estimate and the sliders are gone)
+			hand_off = HAND_DEFAULT_MM
+		hand_ctrl_mm = Vector3(float(cfg.get_value("vr", "hctrl_x", 0.0)), float(cfg.get_value("vr", "hctrl_y", 0.0)), float(cfg.get_value("vr", "hctrl_z", 0.0)))
+		hand_ctrl_deg = Vector3(float(cfg.get_value("vr", "hctrl_p", 0.0)), float(cfg.get_value("vr", "hctrl_yw", 0.0)), float(cfg.get_value("vr", "hctrl_r", 0.0)))
+		hand_tilt_deg = Vector3(clampf(float(cfg.get_value("vr", "hand_tilt_p", HAND_DEFAULT_TILT_DEG.x)), -HAND_TILT_MAX_DEG, HAND_TILT_MAX_DEG), \
+			clampf(float(cfg.get_value("vr", "hand_tilt_yw", HAND_DEFAULT_TILT_DEG.y)), -HAND_TILT_MAX_DEG, HAND_TILT_MAX_DEG), \
+			clampf(float(cfg.get_value("vr", "hand_tilt_r", HAND_DEFAULT_TILT_DEG.z)), -HAND_TILT_MAX_DEG, HAND_TILT_MAX_DEG))      # (iteration 132)
+		var spv = cfg.get_value("vr", "sp_item_vol", {})
+		sp_item_vol = (spv as Dictionary).duplicate() if spv is Dictionary else {}
 		gun_cal = Vector3(clampf(float(cfg.get_value("vr", "gun_cal_x", 0.0)), -GUN_CAL_MAX, GUN_CAL_MAX), \
 			clampf(float(cfg.get_value("vr", "gun_cal_y", 0.0)), -GUN_CAL_MAX, GUN_CAL_MAX), \
 			clampf(float(cfg.get_value("vr", "gun_cal_z", 0.0)), -GUN_CAL_MAX, GUN_CAL_MAX))
@@ -124,11 +145,94 @@ func _save_settings() -> void:
 	cfg.set_value("vr", "vignette", comfort_vignette)
 	cfg.set_value("vr", "hint_dim", hint_dim)
 	cfg.set_value("vr", "hand_lit", hand_lit)
+	cfg.set_value("vr", "hand_tone", hand_tone)
+	cfg.set_value("vr", "finger_tracking", fing_on)
 	cfg.set_value("vr", "size_gesture2", size_gesture)
 	cfg.set_value("vr", "help_sign", help_sign)
+	cfg.set_value("vr", "mp_laser", mp_laser)
+	cfg.set_value("vr", "name_tag", vr_name_tag)
+	cfg.set_value("vr", "grip_size_match", grip_size_match)
+	cfg.set_value("vr", "paper_tone", paper_tone)
+	cfg.set_value("vr", "trigger_anim", trigger_anim)
+	cfg.set_value("vr", "hand_set112", true)
+	cfg.set_value("vr", "hand_off_z", hand_off.z)
+	cfg.set_value("vr", "hand_match_x", hand_off.x)
+	cfg.set_value("vr", "hand_match_y", hand_off.y)
+	cfg.set_value("vr", "sp_item_vol", sp_item_vol)
+	for k in 3:
+		cfg.set_value("vr", ["hctrl_x", "hctrl_y", "hctrl_z"][k], hand_ctrl_mm[k])
+		cfg.set_value("vr", ["hctrl_p", "hctrl_yw", "hctrl_r"][k], hand_ctrl_deg[k])
+		cfg.set_value("vr", ["hand_tilt_p", "hand_tilt_yw", "hand_tilt_r"][k], hand_tilt_deg[k])   # (iteration 132)
 	cfg.set_value("vr", "gun_cal_x", gun_cal.x)
 	cfg.set_value("vr", "gun_cal_y", gun_cal.y)
 	cfg.set_value("vr", "gun_cal_z", gun_cal.z)
+	DirAccess.make_dir_recursive_absolute(SETTINGS_PATH.get_base_dir())   # (iteration 41) a fresh install may not have the folder yet
 	var err := cfg.save(SETTINGS_PATH)
 	print("VRBoot: saved (err ", err, ") big: scale=", scale_big, " seat=", seat_big,
 		"  small: scale=", scale_small, " seat=", seat_small)
+
+# ---- (iteration 85) the game's own options (pause menu, OPTIONS tab), the same in every mode. The game keeps them in one file
+# (a stored Dictionary) that its main menu reads and applies; a change is applied at once and written there too, so the main menu agrees.
+const GOPT_PATH := "user://buckshotroulette_options_12.shell"
+const GOPT_VOL_STEP := 0.05
+const GOPT_MUSIC_BUSES := [1, 2, 4]                           # music, music secondary, music resolve (OptionsManager.ApplySettings_music)
+const GOPT_KEYS := {"music_enabled": "setting_music_enabled", "colorblind": "setting_colorblind", "greyscale_death": "setting_greyscale_death"}
+
+func _gopt_gv() -> Node:
+	return get_node_or_null("/root/GlobalVariables")
+
+func _gopt_volume() -> float:
+	return clampf(snappedf(db_to_linear(AudioServer.get_bus_volume_db(0)), 0.05), 0.0, 1.0)
+
+func _gopt_volume_step(d: float) -> void:
+	_gopt_volume_set(_gopt_volume() + d, true)
+
+# (iteration 87) The volume slider: heard at once (save = false while the handle moves), written to the game's options when it is let go.
+func _gopt_volume_set(v0: float, save: bool) -> void:
+	var v := clampf(snappedf(v0, 0.05), 0.0, 1.0)
+	AudioServer.set_bus_volume_db(0, linear_to_db(v))
+	if not save:
+		return
+	var saved := _gopt_save("setting_volume", v)
+	print("VRBoot: volume ", int(round(v * 100.0)), " % (game options file ", "updated" if saved else "not found: not changed", ")")
+
+func _gopt_flag(name: String, dflt: bool) -> bool:
+	var gv := _gopt_gv()
+	if gv != null and gv.get(name) != null:
+		return bool(gv.get(name))
+	return dflt
+
+func _gopt_flag_set(name: String, on: bool) -> void:
+	var gv := _gopt_gv()
+	if gv != null:
+		gv.set(name, on)
+	if name == "music_enabled":
+		for b in GOPT_MUSIC_BUSES:
+			if int(b) < AudioServer.bus_count:
+				AudioServer.set_bus_mute(int(b), not on)
+	var saved := _gopt_save(str(GOPT_KEYS[name]), on)
+	print("VRBoot: game option ", name, " = ", on, " (game options file ", "updated" if saved else "not found: not changed", ")")
+
+# Changes one key of the game's options file and keeps everything else. A missing or odd file is left alone: the game writes it
+# itself the first time and its loader needs every key, so a partial file would break it. One copy of the file is kept the first time.
+func _gopt_save(key: String, value) -> bool:
+	if not FileAccess.file_exists(GOPT_PATH):
+		return false
+	var f := FileAccess.open(GOPT_PATH, FileAccess.READ)
+	if f == null:
+		return false
+	var d = f.get_var()
+	f.close()
+	if not (d is Dictionary) or not (d as Dictionary).has("setting_volume") or not (d as Dictionary).has("setting_language"):
+		return false
+	var back := "user://vr_mod/game_options.first-backup.shell"
+	if not FileAccess.file_exists(back):
+		DirAccess.make_dir_recursive_absolute(back.get_base_dir())
+		DirAccess.copy_absolute(GOPT_PATH, back)
+	(d as Dictionary)[key] = value
+	var w := FileAccess.open(GOPT_PATH, FileAccess.WRITE)
+	if w == null:
+		return false
+	w.store_var(d)
+	w.close()
+	return true

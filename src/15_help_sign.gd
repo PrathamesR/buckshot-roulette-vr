@@ -175,10 +175,8 @@ func _help_check_toggle(hh: Hand) -> void:
 	_help_check_refresh()
 
 func _help_check_refresh() -> void:
-	if not tut_loaded:
-		_tut_load()
 	if help_check_fill != null:
-		help_check_fill.visible = tut_enabled
+		help_check_fill.visible = _tut_on()
 
 func _help_in_close(px: Vector2) -> bool:
 	return px.x >= 0.0 and HELP_CLOSE.has_point(px)

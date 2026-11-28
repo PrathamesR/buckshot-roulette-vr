@@ -2,7 +2,8 @@
 # (Part of the Buckshot Roulette VR mod. Chain position 11: this file extends 10_blood.gd; see src/README.md.)
 extends "10_blood.gd"
 
-const TUT_KEYS := ["mag_break", "phone_ear", "adr_cap", "rack"]   # (iteration 36) all the tutorial words there are
+const TUT_KEYS := ["mag_break", "phone_ear", "adr_cap", "rack", "beer_tab", "pill_cap"]   # (iteration 36; 93: + the beer's tab and the pills' cap) the single-player tutorial words
+const TUT_KEYS_MP := ["mp_remote", "beer_tab", "pill_cap"]   # (iteration 93) the multiplayer ones: it keeps its own list and its own switch, so finishing one mode never switches off the first playthrough of the other
 
 const TUT_PATH := "user://vr_mod/vr_tutorial.cfg"  # (iteration 34) which tutorial words have been shown already
 
@@ -44,7 +45,8 @@ var ring_mat: ShaderMaterial
 
 var ring_used := false
 
-var tut_seen := {}                 # (iteration 34) tutorial words that have been shown (and done) once
+var tut_seen := {}                 # (iteration 34) tutorial words that have been shown (and done) once (single player)
+var tut_seen_mp := {}              # (iteration 93) the same for multiplayer
 
 var hint_used := false             # something asked for the hint this frame
 
@@ -111,48 +113,73 @@ func _ring_finish() -> void:
 	ring_used = false
 
 # (iteration 34) Tutorial words are shown the first time a tool is used, never again after it has been done once.
+# (iteration 93) Every note that teaches something goes through here (the beer's tab, the pills' cap, the multiplayer remote too), and single player and
+# multiplayer each have their own switch (both on at the start) and their own list, so each one's first playthrough has the words.
 func _tut_load() -> void:
 	tut_loaded = true
 	var cfg := ConfigFile.new()
 	if cfg.load(TUT_PATH) == OK:
-		for k in cfg.get_section_keys("seen"):
+		for k in (cfg.get_section_keys("seen") if cfg.has_section("seen") else PackedStringArray()):      # (98) a missing section is not an error
 			tut_seen[k] = true
+		if cfg.has_section("seen_mp"):
+			for k in cfg.get_section_keys("seen_mp"):
+				tut_seen_mp[k] = true
 		tut_enabled = bool(cfg.get_value("tut", "on", true))
-	if _tut_all_seen():
+		tut_enabled_mp = bool(cfg.get_value("tut", "mp_on", true))
+	if _tut_all_seen_in(TUT_KEYS, tut_seen):
 		tut_enabled = false
+	if _tut_all_seen_in(TUT_KEYS_MP, tut_seen_mp):
+		tut_enabled_mp = false
 
-func _tut_all_seen() -> bool:
-	for k in TUT_KEYS:
-		if not tut_seen.has(k):
+func _tut_all_seen_in(keys: Array, seen: Dictionary) -> bool:
+	for k in keys:
+		if not seen.has(k):
 			return false
 	return true
+
+# the list, the seen words and the switch of the mode you are in
+func _tut_is_mp() -> bool:
+	return _in_mp_scene()
+
+func _tut_all_seen() -> bool:
+	return _tut_all_seen_in(TUT_KEYS_MP if _tut_is_mp() else TUT_KEYS, tut_seen_mp if _tut_is_mp() else tut_seen)
+
+func _tut_on() -> bool:
+	if not tut_loaded:
+		_tut_load()
+	return tut_enabled_mp if _tut_is_mp() else tut_enabled
 
 func _tut_save() -> void:
 	var cfg := ConfigFile.new()
 	for k in tut_seen:
 		cfg.set_value("seen", str(k), true)
+	for k in tut_seen_mp:
+		cfg.set_value("seen_mp", str(k), true)
 	cfg.set_value("tut", "on", tut_enabled)
+	cfg.set_value("tut", "mp_on", tut_enabled_mp)
+	DirAccess.make_dir_recursive_absolute(TUT_PATH.get_base_dir())      # (iteration 41) a fresh install may not have the folder yet
 	cfg.save(TUT_PATH)
 
-# The check box on the bathroom sign: tutorial words on again (every one is shown once more) or off.
+# The check box on the bathroom sign and the pause menu's switch: tutorial words on again (every one is shown once more) or off - for the mode you are in.
 func _tut_set(on: bool) -> void:
 	if not tut_loaded:
 		_tut_load()
-	tut_enabled = on
-	if on:
-		tut_seen.clear()
+	if _tut_is_mp():
+		tut_enabled_mp = on
+		if on:
+			tut_seen_mp.clear()
+	else:
+		tut_enabled = on
+		if on:
+			tut_seen.clear()
 	_tut_save()
-	print("VRBoot: tutorial messages ", "on (all of them will show once more)" if on else "off")
+	print("VRBoot: ", "multiplayer " if _tut_is_mp() else "", "tutorial messages ", "on (all of them will show once more)" if on else "off")
 
 func _tut_toggle() -> void:
-	if not tut_loaded:
-		_tut_load()
-	_tut_set(not tut_enabled)
+	_tut_set(not _tut_on())
 
 func _tut_new(key: String) -> bool:
-	if not tut_loaded:
-		_tut_load()
-	return tut_enabled and not tut_seen.has(key)
+	return _tut_on() and not (tut_seen_mp if _tut_is_mp() else tut_seen).has(key)
 
 func _hint_tut(key: String, text: String, at: Vector3, size_k := 1.0) -> void:
 	if _tut_new(key):
@@ -161,11 +188,14 @@ func _hint_tut(key: String, text: String, at: Vector3, size_k := 1.0) -> void:
 func _tut_done(key: String) -> void:
 	if not _tut_new(key):
 		return
-	tut_seen[key] = true
+	(tut_seen_mp if _tut_is_mp() else tut_seen)[key] = true
 	if _tut_all_seen():
-		tut_enabled = false                           # (iteration 36) the check box turns itself off once all of them have been played
+		if _tut_is_mp():
+			tut_enabled_mp = false
+		else:
+			tut_enabled = false                       # (iteration 36) the check box turns itself off once all of them have been played
 	_tut_save()
-	print("VRBoot: tutorial words '", key, "' shown once - not shown again")
+	print("VRBoot: tutorial words '", key, "' shown once - not shown again", " (multiplayer)" if _tut_is_mp() else "")
 
 # Show the hint for this frame (white = how, lime = "now"). It hides itself when nothing asks for it.
 func _hint_show(text: String, at: Vector3, lime: bool, size_k := 1.0) -> void:
@@ -177,6 +207,14 @@ func _hint_show(text: String, at: Vector3, lime: bool, size_k := 1.0) -> void:
 	hint_label.global_position = at
 	hint_label.text = text
 	hint_label.modulate = UI_LIME if lime else Color(1, 1, 1)
+
+# (iteration 92) A note straight in front of your eyes, a little above the middle: for notes about something held at the mouth (the pill bottle, the can),
+# where a note placed at the mouth ended up inside the thing in your hand. Like _hint_show it lasts one frame: ask for it every frame it should stay.
+func _hint_front(text: String, size_k := 1.0) -> void:
+	if xr_cam == null or not is_instance_valid(xr_cam):
+		return
+	var cb: Basis = xr_cam.global_transform.basis.orthonormalized()
+	_hint_show(text, xr_cam.global_position - cb.z * (0.55 * world_scale) + cb.y * (0.07 * world_scale), true, size_k)
 
 func _hint_finish() -> void:
 	if hint_label != null and not hint_used:

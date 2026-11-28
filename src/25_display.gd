@@ -183,7 +183,7 @@ func _monitor_apply() -> void:
 	if ui_vp == null or spec_vp == null:
 		return
 	var mode := SubViewport.UPDATE_ALWAYS if monitor_view else SubViewport.UPDATE_DISABLED
-	ui_vp.render_target_update_mode = mode
+	ui_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if (monitor_view or panel_alpha_on) else SubViewport.UPDATE_DISABLED   # (91) the bad ending needs it
 	spec_vp.render_target_update_mode = mode
 	spec_layer.visible = monitor_view
 	if panel_mat != null:
@@ -240,6 +240,19 @@ func _monitor_selfcheck() -> void:
 
 # ------------------------------------------------------------------ scene scans and window probe
 
+# (iteration 98) The multiplayer lobby's VHS grain overlay (a ColorRect with the shader vhs3) hands the screen texture to a function; this engine build and
+# graphics driver refuse that ("Shader compilation failed"), and every frame it is drawn then adds one "!version" error to the log (1500 of them in the
+# few minutes of a lobby). It is a 2D picture over the window, of no use in VR, so it is switched off with the other screen-copy effects.
+func _broken_screen_shaders() -> Array:
+	var out: Array = []
+	if cur_scene == null:
+		return out
+	for n in cur_scene.find_children("*", "CanvasItem", true, false):
+		var m := (n as CanvasItem).material as ShaderMaterial
+		if m != null and m.shader != null and m.shader.code.contains("vhx_tex_2D"):
+			out.append(n)
+	return out
+
 # Right after a scene loads: find the game's screen-copy post effects (they paint grey/posterised
 # over the 2D window we show on the panel, so they are switched off) and every click target.
 func _update_scene_scan() -> void:
@@ -248,6 +261,7 @@ func _update_scene_scan() -> void:
 	if not scan_times.is_empty() and t_alive >= float(scan_times[0]):
 		scan_times.pop_front()
 		postfx_nodes = cur_scene.find_children("*", "BackBufferCopy", true, false)
+		postfx_nodes.append_array(_broken_screen_shaders())
 		_read_retro_levels()
 		if _in_main_scene():
 			hint_nodes = cur_scene.find_children("interaction branch*", "Node", true, false)
@@ -255,8 +269,6 @@ func _update_scene_scan() -> void:
 			_hide_clutter()
 			if DUMP_WALKMAP and map_dump_state == 0 and t_alive > 3.0:
 				_start_map_dump()
-			if not hand_res.has("right_open"):
-				_capture_hands_from_scene()
 		print("VRBoot: scan: ", postfx_nodes.size(), " screen-copy effects hidden, ", hint_nodes.size(), " click targets")
 	for n in postfx_nodes:
 		if is_instance_valid(n) and n.visible:
