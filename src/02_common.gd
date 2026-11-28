@@ -16,11 +16,53 @@ const HIDE_HINT_ALIASES := ["pill choice yes", "pill choice no", "pill bottle"] 
 var table_y := NAN                  # the playing surface of the table (the biggest upward-facing part of its mesh)
 
 var table_y_for: Node = null
+var table_rect := Rect2()              # (iteration 91) the playing surface's outline on the ground plane (x, z), found with table_y
 
 var size_raw_logged := false
 
 func _in_main_scene() -> bool:
 	return cur_scene != null and cur_scene.name == "main"
+
+# (iteration 91) The bad ending (the game's "heaven" scene): you walk to a door, then RETRY / EXIT appear.
+func _in_heaven() -> bool:
+	return cur_scene != null and is_instance_valid(cur_scene) and cur_scene.name == "heaven"
+
+func _heaven_node() -> Node:
+	if not _in_heaven():
+		heaven_mgr = null
+		return null
+	if heaven_mgr == null or not is_instance_valid(heaven_mgr):
+		heaven_mgr = cur_scene.find_child("heaven manager", true, false)
+	return heaven_mgr
+
+# The door of the bad ending, when it can be clicked (the game turns that on after the camera pan).
+func _heaven_door() -> Node:
+	var hm := _heaven_node()
+	if hm == null:
+		return null
+	var br = hm.get("intbranch_heavendoor")
+	if br != null and is_instance_valid(br) and bool(br.get("interactionAllowed")):
+		return br
+	return null
+
+# RETRY and EXIT can be pressed (the game turns its two buttons on at the end of the flight).
+func _heaven_menu_live() -> bool:
+	var hm := _heaven_node()
+	if hm == null:
+		return false
+	var arr = hm.get("buttonArray")
+	if not (arr is Array) or (arr as Array).is_empty():
+		return false
+	var b = (arr as Array)[0]
+	return b != null and is_instance_valid(b) and bool(b.get("isActive"))
+
+# The black cover of the first second of the bad ending.
+func _heaven_covered() -> bool:
+	var hm := _heaven_node()
+	if hm == null:
+		return false
+	var vbk = hm.get("viewblocker")
+	return vbk is CanvasItem and is_instance_valid(vbk) and (vbk as CanvasItem).visible
 
 # Which room an x position is in (bit mask; the two doorways belong to both neighbours). 0 = not a room we know.
 func _room_mask(x: float) -> int:
@@ -58,7 +100,7 @@ func _physical_only() -> bool:
 
 func _is_finger(n: Node) -> bool:
 	var a := _alias_of(n)
-	return FINGER_ALIASES.has(a)             # (iteration 34) the waiver is touched with a fingertip again, as before iteration 32
+	return FINGER_ALIASES.has(a) or PRESS_ALIASES.has(a)             # (iteration 34) the waiver is touched with a fingertip again, as before iteration 32
 
 func _def_scale() -> float:
 	return DEFAULT_SCALE_BIG if regime_big else DEFAULT_SCALE_SMALL
@@ -133,6 +175,10 @@ func _hint_hidden(n: Node) -> bool:
 	var a := _alias_of(n)
 	return POKE_ALIASES.has(a) or HIDE_HINT_ALIASES.has(a)
 
+# (iteration 51) the game's single-player ItemInteraction, or null (in multiplayer there is none: the item code must not stop on it)
+func _ii():
+	return interaction.get("itemInteraction") if interaction != null and is_instance_valid(interaction) else null
+
 func _allowed(n: Node) -> bool:
 	return n != null and is_instance_valid(n) and bool(n.get("interactionAllowed")) \
 		and not bool(n.get("interactionInvalid"))
@@ -198,7 +244,8 @@ func _collect_meshes(n: Node, out: Array) -> void:
 
 # The tip of the index finger (world space).
 func _hand_tip(hh: Hand) -> Vector3:
-	return hh.grip.global_transform * (hh.tip_local * world_scale)
+	var tl := hh.tip_local + (hh.tip_bend if hh.pose == "point_soft" else Vector3.ZERO)   # (iteration 136c) the bent fingertip presses
+	return hh.grip.global_transform * (tl * world_scale)
 
 func _point_box_dist(p: Vector3, box: AABB) -> float:
 	var dx := maxf(maxf(box.position.x - p.x, p.x - box.end.x), 0.0)
@@ -223,8 +270,10 @@ func _table_surface_y() -> float:
 		return table_y
 	table_y_for = cur_scene
 	table_y = NAN
+	table_rect = Rect2()
 	var area := {}
-	for nm in ["main tabletop", "main tabletop2"]:
+	var bnd := {}
+	for nm in ["main tabletop", "main tabletop2", "tabletop main padding2"]:   # (iteration 55: the multiplayer table's felt)
 		var mi := cur_scene.find_child(nm, true, false) as MeshInstance3D
 		if mi == null or mi.mesh == null or not mi.is_inside_tree():
 			continue
@@ -240,6 +289,9 @@ func _table_surface_y() -> float:
 			if ar > 0.000001 and cr.normalized().y > 0.9:
 				var k := roundi((a.y + b.y + c.y) / 3.0 / 0.02)
 				area[k] = float(area.get(k, 0.0)) + ar
+				var r2 := Rect2(Vector2(minf(a.x, minf(b.x, c.x)), minf(a.z, minf(b.z, c.z))), Vector2.ZERO)
+				r2.size = Vector2(maxf(a.x, maxf(b.x, c.x)), maxf(a.z, maxf(b.z, c.z))) - r2.position
+				bnd[k] = (bnd[k] as Rect2).merge(r2) if bnd.has(k) else r2
 			i += 3
 	var best_k := 0
 	var best_a := 0.0
@@ -249,6 +301,7 @@ func _table_surface_y() -> float:
 			best_k = int(k)
 	if best_a > 0.0:
 		table_y = float(best_k) * 0.02
+		table_rect = bnd[best_k] as Rect2
 		print("VRBoot: the table's surface is at y=", snappedf(table_y, 0.001), " (frames lie on it)")
 	return table_y
 
@@ -256,7 +309,7 @@ func _quant(x: float, n: float) -> float:
 	return floorf(x * n) / n
 
 func _ui_tex() -> Texture2D:
-	if monitor_view and ui_vp != null:
+	if (monitor_view or panel_alpha_on) and ui_vp != null:
 		return ui_vp.get_texture()
 	return get_tree().root.get_texture()
 

@@ -7,6 +7,8 @@ const DOOR_ALIASES := ["bathroom door", "backroom door"]   # touched with a fing
 const POKE_COOLDOWN := 0.6                         # seconds before the same thing can be pressed again
 
 const POKE_NEAR_M := 0.25                          # a "[ ]" appears around a pressable thing when a fingertip is this close
+const POKE_POINT_M := 0.08                         # (iteration 137) the hand points by itself only this close (it was POKE_NEAR_M; the user: "it turns into the pointing pose even when I am quite far away")
+const POKE_POINT_STAY_M := 0.04                    # ...and keeps pointing until this much farther (no flicker at the edge; the bent tip also sits ~2 cm back)
 
 const KEY_PAD_M := 0.008                           # a name-machine key counts as touched this close (real metres, each axis at its own scale)
 
@@ -17,6 +19,9 @@ const KEY_CLEAR_M := 0.04                          # a hand must first be this f
 const KEY_SETTLE_S := 0.6                          # the name machine must have stood still this long before any key reacts
 
 const KEY_ALIAS := "signature machine button"
+
+const KEY_CENTRE_W := 0.35                         # (iteration 43) keys are ranked by distance to their box plus this share of the
+                                                   # distance to its middle: ENTER's big box no longer wins over the E key next to it
 
 const BTN_ALIAS := "crt button"                    # the TV's four caps: pushed down by a fingertip, they click at the bottom
 
@@ -61,6 +66,8 @@ var brief_lid_y0 := 0.0
 var brief_haptic_t := 0.0
 
 var key_armed := {}                # hand side -> it was clear of the keys after the machine settled
+
+var key_last_t := -10.0           # (iteration 108) when a key other than ENTER was pressed last
 
 var key_log_left := 12             # how many key presses still get a detailed log line
 
@@ -153,6 +160,26 @@ func _tip_distance(n: Node, tip: Vector3) -> float:
 			d = Vector3(dx * s3.x, dy * s3.y, dz * s3.z).length()
 		best = minf(best, d)
 	return best
+
+# (iteration 43) How far the fingertip is from the middle of a branch's click box (world units).
+func _tip_centre_distance(n: Node, tip: Vector3) -> float:
+	var info := _branch_info(n)
+	var best := INF
+	for e in info["shapes"]:
+		var cs: CollisionShape3D = e[0]
+		if not is_instance_valid(cs) or cs.disabled:
+			continue
+		best = minf(best, tip.distance_to(cs.global_transform * (e[1] as AABB).get_center()))
+	return best
+
+func _poke_point_m(hh: Hand) -> float:
+	return POKE_POINT_M + (POKE_POINT_STAY_M if hh.pose == "point" or hh.pose == "point_soft" else 0.0)
+
+# Which pressable thing the fingertip is on: the smallest rank wins (d = distance to its box).
+func _poke_rank(n: Node, tip: Vector3, d: float, ws: float) -> float:
+	if _alias_of(n) == KEY_ALIAS and d <= POKE_NEAR_M * ws:
+		return d + KEY_CENTRE_W * _tip_centre_distance(n, tip)
+	return d
 
 # The row of keys of the name machine moves as one (it rises when the waiver is signed). Keys must not react to
 # a machine sweeping through your hands: wait until it has stood still, and until the hand has been clear.
@@ -255,10 +282,13 @@ func _update_poke(_delta: float) -> void:
 		var dists: Array = []
 		var best := -1
 		var best_d := INF
+		var best_r := INF
 		for i in all.size():
 			var d := _tip_distance(all[i], tip)
 			dists.append(d)
-			if d < best_d:
+			var r := _poke_rank(all[i], tip, d, ws)
+			if r < best_r:
+				best_r = r
 				best_d = d
 				best = i
 		var key_d := INF                 # the nearest key to this fingertip
@@ -272,8 +302,9 @@ func _update_poke(_delta: float) -> void:
 		else:
 			key_armed[hh.side] = false
 		if best >= 0 and best_d <= POKE_NEAR_M * ws:
-			hh.near_poke = true
-			_pk_face(all[best])
+			_pk_face(all[best])                  # the "[ ]" from afar...
+			if best_d <= _poke_point_m(hh) * ws:
+				hh.near_poke = true              # ...the pointing hand only close (137)
 		for i in all.size():
 			var n: Node = all[i]
 			var id: int = n.get_instance_id()
@@ -286,10 +317,11 @@ func _update_poke(_delta: float) -> void:
 			var touching: bool = i == best and float(dists[i]) <= pad
 			poke_in[key] = touching
 			if _alias_of(n) == "latch left" or _alias_of(n) == "latch right":
-				if hh.holding:
-					brief_state.erase(key)
-				else:
-					_brief_press_step(n, hh, tip, ws, key)
+				# (iteration 40) a plain button again: the fingertip touches the latch and it clicks (the push-through-the-face
+				# press of iteration 26 felt awkward; _brief_press_step is kept but no longer used)
+				if touching and not was and not hh.holding and t_alive >= float(poke_cool.get(id, 0.0)):
+					poke_cool[id] = t_alive + POKE_COOLDOWN
+					_poke_fire(n, hh)
 				continue
 			if _alias_of(n) == "briefcase lid":
 				_brief_lid_step(n, hh, ws)
@@ -309,7 +341,10 @@ func _update_poke(_delta: float) -> void:
 				continue
 			var key_ok := (not is_key) or (key_ready and bool(key_armed.get(hh.side, false)))
 			if touching and not was and not hh.holding and key_ok and t_alive >= float(poke_cool.get(id, 0.0)):
-				poke_cool[id] = t_alive + (0.25 if _is_finger(n) else POKE_COOLDOWN)
+				if is_key and _key_enter_wait(n):
+					poke_in[key] = false         # (iteration 108) Enter right after another key (the E beside it): not yet; still touching, it is tried again next frame
+					continue
+				poke_cool[id] = t_alive + (0.25 if FINGER_ALIASES.has(_alias_of(n)) else POKE_COOLDOWN)
 				if is_key and key_log_left > 0:
 					key_log_left -= 1
 					print("VRBoot: key touch: ", hh.side, " hand, distance ", snappedf(float(dists[i]) / ws * 100.0, 0.1), " cm (real)")
@@ -473,6 +508,19 @@ func _update_btn_spring(delta: float) -> void:
 			(cap as Node3D).position.y = y_up
 			btn_driven.erase(cid)
 
+# (iteration 108) The keys of the name machine sit close together and the ENTER key is big: a fingertip that had just pressed E (or any letter) also
+# brushed ENTER and the name was sent. ENTER is not taken until KEY_ENTER_GAP_S after the last other key was pressed.
+const KEY_ENTER_GAP_S := 0.25
+
+func _key_name(n: Node) -> String:
+	var kn := str(n.get("signatureButton_letterAlias"))
+	if kn == "" or kn == "<null>":
+		kn = str(n.get("signatureButton_specialAlias"))
+	return kn
+
+func _key_enter_wait(n: Node) -> bool:
+	return _key_name(n) == "enter" and t_alive - key_last_t < KEY_ENTER_GAP_S
+
 func _poke_fire(n: Node, hh: Hand) -> void:
 	var alias := _alias_of(n)
 	hh.grip.trigger_haptic_pulse("haptic", 0.0, 0.9, 0.12, 0.0)
@@ -511,9 +559,9 @@ func _poke_fire(n: Node, hh: Hand) -> void:
 	interaction.set("activeInteractionBranch", n)
 	interaction.call("MainInteractionEvent")
 	if alias == KEY_ALIAS:
-		var kname := str(n.get("signatureButton_letterAlias"))
-		if kname == "" or kname == "<null>":
-			kname = str(n.get("signatureButton_specialAlias"))
+		var kname := _key_name(n)
+		if kname != "enter":
+			key_last_t = t_alive
 		print("VRBoot: pressed key '", kname, "' with the ", hh.side, " hand")
 		return
 	print("VRBoot: pressed '", alias, "' with the ", hh.side, " hand")

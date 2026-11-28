@@ -108,8 +108,11 @@ func _update_game_refs() -> void:
 		scan_times = [t_alive + 0.5, t_alive + 4.0]
 		probe_times = [t_alive + 3.0, t_alive + 8.0]
 		print("VRBoot: scene is now ", scene.name if scene != null else "(none)")
+		_log_flush("scene is now " + (str(scene.name) if scene != null else "(none)"))
 
-	if cur_scene != null and (interaction == null or not is_instance_valid(interaction)):
+	if cur_scene != null and not _in_mp_scene() and (interaction == null or not is_instance_valid(interaction)):
+		# ((iteration 44) not in the multiplayer scenes: their user instances also have an "interaction manager", a different
+		# class; 37_mp.gd finds your own one)
 		interaction = null
 		if hook_tries < 600:
 			hook_tries += 1
@@ -126,16 +129,28 @@ func _update_game_refs() -> void:
 #   table  : fixed at the game's "home" seat, ignores the game camera completely.
 #   follow : the game camera walks us around (intro). We copy its POSITION only, smoothed,
 #            never its rotation or bobbing, so a walk is a gentle glide instead of a spin.
+# (iteration 89) The game's log file is written in 4 KB chunks and a crash loses the last chunk (the log of a crash ended in the middle of a line,
+# the last 0-4 KB missing). An error or warning line is written out at once, so a marker like this one makes everything before it safe.
+func _log_flush(why: String) -> void:
+	push_warning("VRBoot: log written out (" + why + ")")
+
 func _update_anchor(delta: float) -> void:
 	anchor_speed = 0.0
 	if game_cam == null:
 		return
+	if not _in_mp_match():
+		mp_raise_set = false
+	if _mp_anchor(delta):
+		mp_raise_cur = 0.0
+		return                                     # (iteration 44) a multiplayer match: your own seat
 	var changed := false
 	var cp := game_cam.global_position
 	var cut := have_prev_cam and not kick_on and cp.distance_to(prev_cam_pos) > CUT_DIST
 	prev_cam_pos = cp
 	have_prev_cam = true
-	_set_regime(_in_main_scene() and cp.y < BIG_MAX_Y)
+	# (iteration 112) In a multiplayer match the intro / end of the match (the game's own camera) is seen at the match's world scale: the small scale of the car
+	# intro / menu was used there before (the intro looked far too big or small against the match).
+	_set_regime((_in_main_scene() and cp.y < BIG_MAX_Y) or _in_mp_match())
 	var cam_yaw := _heading_of_vec(-game_cam.global_transform.basis.z, anchor_yaw)
 
 	var want_table := false
@@ -165,6 +180,9 @@ func _update_anchor(delta: float) -> void:
 			var hop := mode != "follow" or cut or cp.distance_to(anchor_pos) > FOLLOW_SNAP_DIST \
 				or absf(wrapf(cam_yaw - anchor_yaw, -PI, PI)) > FOLLOW_SNAP_ANGLE
 			if hop:
+				if _in_mp_match() and not mp_raise_set:
+					mp_raise_from = cp                # (114) the start of the match's intro
+					mp_raise_set = true
 				mode = "follow"
 				anchor_pos = cp
 				anchor_yaw = cam_yaw
@@ -185,6 +203,9 @@ func _update_anchor(delta: float) -> void:
 				anchor_speed = d.length() / delta
 			if not needs_recenter and not hold_for_dealer and not kick_on and not adr_tp_on:
 				origin.global_position += d       # carry the rig (and your lean) along
+				var rz := _mp_raise_now(xr_cam.position) if xr_cam != null else 0.0
+				origin.global_position.y += rz - mp_raise_cur        # (114) the intro's start raise fades out as the camera walks
+				mp_raise_cur = rz
 			# after the walk stops, face where the game camera ended up
 			if delta > 0.0 and d.length() / delta < 0.4:
 				still_t += delta
@@ -201,7 +222,9 @@ func _update_anchor(delta: float) -> void:
 		print("VRBoot: seat mode=", mode, " anchor=", anchor_pos, " yaw_deg=", snappedf(rad_to_deg(anchor_yaw), 0.1),
 			" scale=", snappedf(world_scale, 0.01), " big=", regime_big)
 
-func _request_recenter() -> void:
+# keep_yaw: put only your place right and keep the way you face (a re-seat that is not the first on its own turns you to face the table).
+func _request_recenter(keep_yaw := false) -> void:
+	recenter_keep_yaw = keep_yaw and (recenter_keep_yaw or not needs_recenter)
 	needs_recenter = true
 	recenter_at = t_alive + RECENTER_SETTLE
 
@@ -232,14 +255,38 @@ func _store_regime() -> void:
 func _place_origin(keep_yaw: bool) -> void:
 	var head_local := xr_cam.position
 	var yaw: float
-	if keep_yaw:
-		yaw = origin.rotation.y
+	var fwd := -xr_cam.transform.basis.z
+	if keep_yaw or fwd.x * fwd.x + fwd.z * fwd.z < 0.04:
+		yaw = origin.rotation.y                          # (iteration 90) also when you look straight up or down: there is no facing to take
 	else:
-		var head_yaw := _heading_of_vec(-xr_cam.transform.basis.z, 0.0)
+		var head_yaw := _heading_of_vec(fwd, 0.0)
 		yaw = anchor_yaw - head_yaw
 	var b := Basis(Vector3.UP, yaw)
 	var target := anchor_pos + walk_off + Basis(Vector3.UP, anchor_yaw) * seat
+	# (iteration 113) The intro / end of a multiplayer match is seen at the big scale, but the game's camera there is authored for the small one: its floor is
+	# ~1.75 units under the camera. The big seat (2.6 up) put the floor 16.9 units under you and, with your real height times 13.2, your eyes only
+	# ~0.3 above the ground: you stood in it. The floor is kept where the small scale had it: the head is raised by your height times the scale difference.
+	# (114) Only at the START of the intro: raised all the way through, the walk took you through walls and ceilings. The raise fades out as the game's
+	# camera moves away from where the intro began (MP_RAISE_FADE units), see _mp_raise_now.
+	mp_raise_cur = _mp_raise_now(head_local)
+	target.y += mp_raise_cur
 	origin.transform = Transform3D(b, target - b * head_local)
+
+const MP_RAISE_FADE := 3.0          # (iteration 114) game units of camera travel over which the intro's start raise fades out
+var mp_raise_from := Vector3.ZERO   # where the camera was when the intro of the match began
+var mp_raise_set := false
+var mp_raise_cur := 0.0             # the raise in the rig now (world units)
+
+# How much the head is raised now: the full amount (the floor where the small scale had it) at the intro's start, nothing once the camera has travelled
+# MP_RAISE_FADE from there. Only in a match, at the big scale, following the game's camera.
+func _mp_raise_now(head_local: Vector3) -> float:
+	if mode != "follow" or not regime_big or not _in_mp_match() or world_scale <= 0.0 or not mp_raise_set:
+		return 0.0
+	var full := (seat_small.y + (world_scale - scale_small) * (head_local.y / world_scale)) - seat.y
+	if full <= 0.0:
+		return 0.0
+	var gone := anchor_pos.distance_to(mp_raise_from) / MP_RAISE_FADE
+	return full * (1.0 - smoothstep(0.0, 1.0, clampf(gone, 0.0, 1.0)))
 
 func _handle_tuning_keys(delta: float) -> void:
 	var touched := false

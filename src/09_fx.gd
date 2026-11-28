@@ -32,6 +32,33 @@ func _fx_clone_visual(src: Node3D) -> Node3D:
 func _fx_fall(n: Node3D, vel: Vector3, spin: Vector3, floor_y: float, life: float, fade := false) -> void:
 	fx_list.append({"n": n, "v": vel, "w": spin, "t": 0.0, "floor": floor_y, "life": life, "b": 0, "snd": "", "fade": fade})
 
+# (iteration 91) A shell thrown out of a gun: it leaves sideways (right = to the gun's right) in the usual arc, and where that arc would end off
+# the table (a gun held out over the edge, the table's far side) the throw is bent so that it comes down on the table, where everyone can see
+# it. A throw that already lands on the table is left exactly as it was. fallback_floor: the old floor, used when the table is not known.
+func _fx_shell_throw(c: Node3D, right: Vector3, vy: float, fallback_floor: float) -> void:
+	var ws := world_scale
+	var g := 9.8 * ws
+	var p := c.global_position
+	var vxz := Vector3(right.x, 0.0, right.z)
+	vxz = vxz.normalized() * (0.9 * ws) if vxz.length() > 0.01 else Vector3(0.9 * ws, 0.0, 0.0)
+	var vyy := vy * ws
+	var fy := fallback_floor
+	var ty := _table_surface_y()
+	if not is_nan(ty):
+		fy = ty + 0.012 * ws
+		var tn := (vyy + sqrt(maxf(vyy * vyy + 2.0 * g * (p.y - fy), 0.0))) / g
+		if table_rect.size.x > 0.0 and table_rect.size.y > 0.0:
+			var nat := Vector2(p.x + vxz.x * tn, p.z + vxz.z * tn)
+			var inner := table_rect.grow(-minf(0.12 * ws, minf(table_rect.size.x, table_rect.size.y) * 0.25))
+			var tgt := Vector2(clampf(nat.x, inner.position.x, inner.end.x), clampf(nat.y, inner.position.y, inner.end.y))
+			if tgt.distance_to(nat) > 0.001 * ws:
+				var d := tgt - Vector2(p.x, p.z)
+				var tt := clampf(maxf(tn, d.length() / (2.2 * ws)), 0.25, 1.8)      # a longer throw is a higher lob, not a faster one
+				vyy = (fy - p.y + 0.5 * g * tt * tt) / tt
+				vxz = Vector3(d.x / tt, 0.0, d.y / tt)
+	_fx_fall(c, vxz + Vector3.UP * vyy, Vector3(7.0, 11.0, 4.0), fy, 3.5)
+	(fx_list[fx_list.size() - 1] as Dictionary)["snd"] = "drop"
+
 func _fx_toss(par: Node3D) -> void:
 	var c := _fx_clone_visual(par)
 	var ws := world_scale

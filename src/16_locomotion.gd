@@ -105,6 +105,23 @@ func _update_blackout() -> void:
 
 # ------------------------------------------------------------------ walking
 
+var revival_was := false
+
+# (iteration 41) The doctor ("smoker dude") is reviving you on the bathroom floor after a death (IntroManager.RevivalBathroomStart
+# shows its `smokerdude_revival` for about 13 s): no walking until he is gone.
+func _revival_on() -> bool:
+	if interaction == null or not is_instance_valid(interaction):
+		return false
+	var im = interaction.get("intro")
+	if im == null or not is_instance_valid(im):
+		return false
+	var sd = im.get("smokerdude_revival")
+	var on: bool = sd is Node3D and is_instance_valid(sd) and (sd as Node3D).is_visible_in_tree()
+	if on != revival_was:
+		revival_was = on
+		print("VRBoot: the doctor is reviving you - walking is off" if on else "VRBoot: the doctor is gone - walking is back")
+	return on
+
 func _update_walk(delta: float) -> void:
 	walk_idle_t += delta
 	# stuck guard: at the table, not on your way there, far from the seat and unable to walk = sit down
@@ -130,7 +147,7 @@ func _update_walk(delta: float) -> void:
 		if hold_t > 60.0:
 			hold_for_dealer = false
 	walk_allowed = stick_walk and _in_main_scene() and regime_big and not needs_recenter \
-		and (mode == "follow" or walk_to_table) and not pause_open
+		and (mode == "follow" or walk_to_table) and not pause_open and not _revival_on()
 	var target_move := 0.0
 	if walk_allowed:
 		target_move = _walk_input(delta)
@@ -242,6 +259,18 @@ func _arrive_at_table() -> void:
 	needs_recenter = false
 	_place_origin(false)
 	print("VRBoot: seated at the table")
+
+# The pending re-seat (a new scene, a changed seat, a changed world size), once the scale has settled. Called every frame by vr_boot.gd.
+func _reseat_update() -> void:
+	if not needs_recenter or t_alive <= recenter_at:
+		return
+	if (kick_on or hold_for_dealer) and not (mode == "table" and not walk_to_table):
+		_sync_walk_off()           # you are not where the game camera is: a re-seat must keep you where you stand
+		# (but once the game is at the table and you are not walking there, the re-seat MUST seat you: iteration 15
+		#  left you in the lobby with walking off - the "stuck" the user saw)
+	_place_origin(recenter_keep_yaw)
+	needs_recenter = false
+	recenter_keep_yaw = false
 
 # Makes anchor + walk_off describe where your head really is (the game camera may be elsewhere).
 func _sync_walk_off() -> void:

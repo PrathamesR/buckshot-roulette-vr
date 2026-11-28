@@ -197,11 +197,18 @@ func _size_end() -> void:
 	right_hand.holding = false
 	size_key_a = -999
 	_size_commit(size_s0, size_y0)
+	_size_recenter()
 	size_label_t = 1.8
 	for h in [left_hand, right_hand]:
 		(h as Hand).grip.trigger_haptic_pulse("haptic", 0.0, 0.4, 0.06, 0.0)
 	print("VRBoot: size gesture done: world size ", int(round(_ref_scale() / world_scale * 100.0)), "%, height ",
 		int(round((seat.y - _ref_seat_y()) / world_scale * 100.0)), " cm")
+
+# (iteration 90) Every change of the world size ends with a re-seat (the same one a new scene gets, a moment after the size has settled): your head is put
+# exactly on the seat for the new size and, outside the pause menu, you face the table. In the pause menu only your place is put right (the panel stays in front of you).
+func _size_recenter() -> void:
+	_request_recenter(pause_open)
+	print("VRBoot: size changed: re-seat requested", " (place only, the pause menu is open)" if pause_open else "")
 
 # The other set of values (car intro / menu <-> building) gets the same change, so you feel the same size everywhere.
 func _size_commit(s0: float, y0: float) -> void:
@@ -228,6 +235,7 @@ func _size_nudge(dp: float, dcm: float) -> void:
 	_size_hold_here()
 	_size_apply(_ref_scale() / p, y)
 	_size_commit(s0, y0)
+	_size_recenter()
 	print("VRBoot: size ", int(round(p * 100.0)), "%, height ", int(round((seat.y - _ref_seat_y()) / world_scale * 100.0)), " cm (pause menu)")
 	if pause_open:
 		_pause_close()                  # open it again at the new size so the pointer still lines up
@@ -245,6 +253,7 @@ func _size_reset() -> void:
 	_size_hold_here()
 	_place_origin(true)
 	_save_settings()
+	_size_recenter()
 	if pause_open:
 		_pause_close()                  # open it again at the new size so the pointer still lines up
 		_pause_open()
