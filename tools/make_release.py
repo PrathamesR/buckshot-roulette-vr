@@ -5,9 +5,9 @@
     python3 tools/make_release.py --version 0.39.0 --exe path/to/"Buckshot Roulette VR.exe"   # use an exe you already have
 
 The zip is meant to be extracted straight into the game folder:
-    Buckshot Roulette VR.exe   override.cfg   READ-ME.txt   vr_mod/vr_boot.gd   vr_mod/src/*.gd   vr_mod/LICENSE
+    Buckshot Roulette VR.exe   override.cfg   READ-ME.txt   PLAYTESTING.txt   BRVR - save playtest report.bat   vr_mod/save_report.ps1   vr_mod/vr_boot.gd   vr_mod/src/*.gd   vr_mod/assets/hands/*   vr_mod/LICENSE
 Needs Python 3 and (unless --exe is given) Go 1.20+. It first runs tools/check_modules.py and checks that every file the
-module chain extends is present. The game's own files (and vr_mod/hands, which holds the game's hand meshes) are never included.
+module chain extends is present. The game's own files are never included (the hand meshes in assets/hands are baked from the MIT-licensed XR Tools hand, its licence travels with them).
 """
 import argparse, hashlib, os, re, subprocess, sys, zipfile
 
@@ -53,10 +53,16 @@ def main():
     exe = a.exe or build_exe(a.version, os.path.join(a.out, 'build'))
     entries = [(exe, EXE_NAME), (os.path.join(ROOT, 'release', 'override.cfg'), 'override.cfg'),
                (os.path.join(ROOT, 'release', 'READ-ME.txt'), 'READ-ME.txt'),
+               (os.path.join(ROOT, 'release', 'PLAYTESTING.txt'), 'PLAYTESTING.txt'),                        # (142) the playtest workflow
+               (os.path.join(ROOT, 'release', 'BRVR - save playtest report.bat'), 'BRVR - save playtest report.bat'),
+               (os.path.join(ROOT, 'release', 'save_report.ps1'), 'vr_mod/save_report.ps1'),
                (os.path.join(ROOT, 'LICENSE'), 'vr_mod/LICENSE'), (os.path.join(ROOT, 'vr_boot.gd'), 'vr_mod/vr_boot.gd')]
     for f in sorted(os.listdir(os.path.join(ROOT, 'src'))):
         if f.endswith('.gd'):
             entries.append((os.path.join(ROOT, 'src', f), 'vr_mod/src/' + f))
+    adir = os.path.join(ROOT, 'assets', 'hands')
+    for f in sorted(os.listdir(adir)):
+        entries.append((os.path.join(adir, f), 'vr_mod/assets/hands/' + f))
     entries.append((None, 'vr_mod/VERSION'))
     os.makedirs(a.out, exist_ok=True)
     zpath = os.path.join(a.out, f'Buckshot-Roulette-VR-{a.version}.zip')

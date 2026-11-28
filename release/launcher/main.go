@@ -18,7 +18,8 @@ import (
 var version = "dev"
 
 const gameExe = "Buckshot Roulette.exe"
-const overrideCfg = "[autoload]\n\nVRBoot=\"*res://vr_mod/vr_boot.gd\"\n"
+// (playtest, iteration 142) Godot keeps 20 logs instead of 5, so a crashed run's log survives a few restarts.
+const overrideCfg = "[autoload]\n\nVRBoot=\"*res://vr_mod/vr_boot.gd\"\n\n[debug]\n\nfile_logging/max_log_files=20\n"
 
 func main() {
 	title := "Buckshot Roulette VR " + version

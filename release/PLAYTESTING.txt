@@ -1,0 +1,60 @@
+BUCKSHOT ROULETTE VR - PLAYTESTING GUIDE
+
+Thank you for testing! The main thing to test is MULTIPLAYER. Install the mod first (see READ-ME.txt).
+This is all you need to do: play, mark the moments something goes wrong, and send one report at the end.
+
+
+1. WHILE YOU PLAY: MARK THE MOMENT
+
+   When something goes wrong or feels odd, CLICK THE RIGHT THUMBSTICK (press it down once).
+   "MARK 1 SAVED" appears in front of you and the controllers buzz. The next one is MARK 2, and so on.
+   (While you hold the shotgun in your right hand the right stick does something else: use the pause menu then.)
+
+   You can also open the pause menu (the menu button on the left controller) > GAME > Playtest report > Mark.
+
+   You do not need to stop and write anything: just remember roughly what happened at each mark number.
+
+
+2. AFTER PLAYING: SAVE THE REPORT
+
+   Pause menu > GAME > Playtest report > Save report.
+   After a few seconds "REPORT SAVED" appears. On your PC's Desktop, in the folder "Buckshot VR playtest", there are now two files:
+
+      BRVR-report_<date>_<time>.zip     the game's logs and your VR settings (do not open or change it)
+      BRVR-notes_<date>_<time>.txt      a short form, with your marks already listed
+
+   Open the notes file in Notepad, answer the questions and write what happened at each mark. Save it.
+
+
+3. IF THE GAME CRASHED OR FROZE
+
+   Start the game again and save the report as above: the crashed game's log is still in it (the last 20 games are kept).
+   If the game does not start at all: in the game folder, double-click "BRVR - save playtest report.bat".
+   It makes the same two files on your Desktop without starting the game.
+   (If Windows asks "Windows protected your PC": More info > Run anyway.)
+
+   Please also write in the notes what you were doing when it crashed (leaving a match, joining a lobby, picking up an item...).
+
+
+4. SEND BOTH FILES
+
+   Send the zip and the notes file to the person who gave you the mod (Discord, e-mail, drive link - any way is fine).
+   One report per play session is perfect. Several short sessions can go into one report: save it at the end.
+
+
+WHAT IS IN THE REPORT (privacy)
+
+   * The game's log files. They contain your Steam name and Steam ID, and the Steam names and IDs of the players you were in
+     a lobby with, the lobby IDs, and what happened in the game. They contain no passwords and no files of yours.
+   * The VR mod's settings (hand position, sizes, options) and the marks you made.
+   * Your Windows version, graphics card and processor, and Windows' own crash entries for this game (if it crashed).
+   Nothing is sent automatically: the files only go where you send them.
+
+
+GOOD THINGS TO TRY IN MULTIPLAYER
+
+   * Host a lobby, and join someone else's. Leave a lobby and a match in different ways (Disconnect, the host leaving).
+   * Play a full match: take items, use every item (adrenaline, saw, inverter, phone, jammer, remote...), shoot yourself and others.
+   * Play with players who have the mod (you should see their real hand movements) and with players who do not.
+   * Try the pause menu during a match; walk around; change the world size.
+   * Mark anything that looks wrong, feels uncomfortable, or that you could not figure out how to do.

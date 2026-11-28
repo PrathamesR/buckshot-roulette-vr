@@ -13,7 +13,8 @@ PLAY WITHOUT VR
  Start the game from Steam as usual, or run "Buckshot Roulette VR.exe --flat". The mod stays idle without VR.
 
 UNINSTALL
- Delete "Buckshot Roulette VR.exe", "override.cfg" and the "vr_mod" folder from the game folder.
+ Delete "Buckshot Roulette VR.exe", "override.cfg", "READ-ME.txt", "PLAYTESTING.txt", "BRVR - save playtest report.bat"
+ and the "vr_mod" folder from the game folder.
  (Optional) delete %APPDATA%\Godot\app_userdata\Buckshot Roulette\vr_mod  - that is where your VR settings are saved.
 
 IF SOMETHING GOES WRONG
@@ -23,7 +24,9 @@ IF SOMETHING GOES WRONG
        [autoload]
        VRBoot="*res://vr_mod/vr_boot.gd"
  * The game starts flat (not in VR): make sure the headset link was running BEFORE you started the game.
- * Report problems with the log file: %APPDATA%\Godot\app_userdata\Buckshot Roulette\logs\godot.log
+ * Reporting problems: see PLAYTESTING.txt. Click the right thumbstick to mark a moment, then pause menu > GAME >
+   Playtest report > Save report puts the logs and a notes form on your Desktop. If the game will not start, double-click
+   "BRVR - save playtest report.bat" instead.
  * A game update can break the mod. This version was tested with game version 2.2.0.6.
 
 This software was written almost entirely by an AI model (Claude) and has had very limited human review.
