@@ -2,7 +2,7 @@
 vr_settings.cfg
 vr_tutorial.cfg
 # extracted from the game at run time (game assets, not ours)
-hands/
+/hands/
 # run-time debug pictures written by the mod
 walkmap.png
 window_probe_*.png
@@ -12,3 +12,14 @@ __pycache__/
 # launcher binaries and release output
 dist/
 *.exe
+
+# the user's own saved grips (written by the mod at run time)
+vr_grips.cfg
+
+# (2026-11-28) personal or game files that are written at run time and must not be published
+grips_backup/
+vr_gun_model.scn
+game_options.first-backup.shell
+vr_name_backup.cfg
+playtest_marks.txt
+playtest_tmp/
