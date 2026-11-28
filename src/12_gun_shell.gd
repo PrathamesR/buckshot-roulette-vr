@@ -24,6 +24,47 @@ var gun_eject_t := 1.55
 
 var gun_shell_state := "blank"
 
+# (iteration 93) The shot has gone off and the gun stays in your hand (a blank): while the game finishes its own sequence (about 3 s) the second hand
+# can take the barrel and the pump can be racked at once, instead of everything waiting for the game to hand the gun back.
+func _gun_kept_now() -> bool:
+	return gun_state == 2 and gun_keep and gun_banged and gun_put_t < 0.0 and gun_prop != null and is_instance_valid(gun_prop) and not gun_pairs.is_empty()
+
+# (iteration 107) Where the barrel ends when it has been sawn off: the model-space y (the barrel runs along +Y) of the cut, INF while the
+# barrel is whole. Single player: the game says so (roundManager.barrelSawedOff); multiplayer: the game hides the piece's parent.
+# The cut is where the piece (the game's "shotgun cut segment") begins.
+func _gun_cut_y() -> float:
+	if gun_main == null or not is_instance_valid(gun_main) or not gun_main.is_inside_tree():
+		return INF
+	var seg := gun_main.find_child("shotgun cut segment", true, false)
+	if not (seg is Node3D):
+		return INF
+	var sawed := false
+	if interaction != null and is_instance_valid(interaction):
+		var ii = interaction.get("itemInteraction")
+		var rm = ii.get("roundManager") if ii != null else null
+		if rm != null and rm.get("barrelSawedOff") == true:
+			sawed = true
+	var par := (seg as Node3D).get_parent()
+	if not sawed and par is Node3D and not (par as Node3D).visible:
+		sawed = true
+	if not sawed:
+		return INF
+	var meshes: Array = []
+	if seg is MeshInstance3D:
+		meshes.append(seg)
+	_collect_meshes(seg, meshes)
+	var inv := gun_main.global_transform.affine_inverse()
+	var lo := INF
+	for o in meshes:
+		var mi: MeshInstance3D = o
+		if mi.mesh == null or not mi.is_inside_tree():
+			continue
+		var bb: AABB = mi.mesh.get_aabb()
+		var xf: Transform3D = inv * mi.global_transform
+		for k in 8:
+			lo = minf(lo, (xf * bb.get_endpoint(k)).y)
+	return lo
+
 func _gun_keep_ok(live: bool) -> bool:
 	if live or (gun_aim != "self" and gun_aim != "dealer") or interaction == null:
 		return false
@@ -77,7 +118,10 @@ func _gun_eject_hold(on: bool) -> bool:
 	for i in anim.get_track_count():
 		var p := str(anim.track_get_path(i))
 		var ty := anim.track_get_type(i)
-		if (ty == Animation.TYPE_AUDIO and p.contains("rack shotgun")) or (ty == Animation.TYPE_METHOD and p.contains("shell eject manager")):
+		# (iteration 91) the animation's own pump strokes (value / position tracks on the forearm) are held back too: the held gun's pump
+		# stays where it is until the player racks it by hand, instead of working itself the moment a blank is fired
+		var forearm := p.contains("shotgun-forearm") and ty != Animation.TYPE_AUDIO and ty != Animation.TYPE_METHOD
+		if (ty == Animation.TYPE_AUDIO and p.contains("rack shotgun")) or (ty == Animation.TYPE_METHOD and p.contains("shell eject manager")) or forearm:
 			anim.track_set_enabled(i, false)
 			gun_trk_off.append(i)
 			if ty == Animation.TYPE_METHOD:
@@ -129,6 +173,8 @@ func _gun_eject_book() -> void:
 		(mesh as Node3D).visible = false
 	gun_shell_pending = true
 	print("VRBoot: the kept gun's shell (", gun_shell_state, ") is out of the sequence - it leaves the gun when the pump is racked")
+	if gun_rack_early and gun_hand != null and gun_hand.was_active:
+		_gun_shell_fly(gun_hand)                      # (iteration 93) the pump was racked already: the shell leaves now
 
 # The pump is racked: the empty shell flies out of the gun in your hand.
 func _gun_shell_fly(hand: Hand) -> void:
@@ -154,8 +200,7 @@ func _gun_shell_fly(hand: Hand) -> void:
 	right = right.normalized() if right.length() > 0.1 else hand.grip.global_transform.basis.x.normalized()
 	c.global_transform = Transform3D(Basis.from_euler(Vector3(-1.5708, -0.741067, 0.0)), port)
 	var fy := (gun_main.global_position.y - 0.04) if gun_main != null and is_instance_valid(gun_main) else port.y - 0.5 * ws
-	_fx_fall(c, right * 0.9 * ws + Vector3.UP * 1.3 * ws, Vector3(7.0, 11.0, 4.0), fy, 3.5)
-	(fx_list[fx_list.size() - 1] as Dictionary)["snd"] = "drop"
+	_fx_shell_throw(c, right, 1.3, fy)                   # (iteration 91) always lands on the table
 	hand.grip.trigger_haptic_pulse("haptic", 0.0, 0.3, 0.05, 0.0)
 	print("VRBoot: the empty shell left the gun with the rack")
 
@@ -184,7 +229,7 @@ func _pump_reset() -> void:
 # Returns -1 (no pump), 0 (nothing special), 1 (pulled all the way back just now) or 2 (a full rack).
 func _pump_step(delta: float, frame: bool) -> int:
 	var pn := _pump_nodes()
-	var held := _gun_held_free() or (gun_state == 1 and gun_prop != null and is_instance_valid(gun_prop) and not gun_pairs.is_empty())
+	var held := _gun_held_free() or (gun_state == 1 and gun_prop != null and is_instance_valid(gun_prop) and not gun_pairs.is_empty()) or _gun_kept_now()
 	if pn.is_empty() or not (gun_state == 0 or held):
 		return -1
 	var ws := world_scale
