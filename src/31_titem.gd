@@ -28,6 +28,8 @@ var item_zone_in := false           # the carried item is where it would be used
 
 var item_zone_t := 0.0
 
+var handoff_t := 0.0                # (iteration 40) time since the dealer started taking the handcuffs (item_t keeps the hand blend finished)
+
 var rit_held_t := 0.0
 
 var flick_prev := {}                # hand side -> last grip basis
@@ -97,7 +99,11 @@ func _titem_try_take(hh: Hand, im: Node, edge: bool) -> bool:
 	if grab_gun_ok and _gun_eff_dist(reach) < best_d:
 		return false                                   # the shotgun is nearer: it gets this squeeze
 	if best_d <= TITEM_GRAB_M * 2.0 * ws:
-		_pk_flat(best_box)                             # frame it: it can be picked up
+		var quad: Dictionary = pk[3]
+		if quad.is_empty():
+			_pk_flat(best_box)                         # frame it: it can be picked up
+		else:
+			poke_boxes.append({"quad": quad})          # (iteration 42: the saw and the magnifier get their own outline)
 	if edge and best_d <= TITEM_GRAB_M * ws:
 		_titem_take(hh, best)
 		return true
@@ -147,10 +153,11 @@ func _titem_carry(im: Node, delta: float) -> void:
 		# the dealer is taking the handcuffs: they stay in your hand until the game's animation has them
 		_item_hold_apply(hh, par)
 		_cuffs_retarget(par)
-		if item_t > 6.0:
+		handoff_t += delta
+		if handoff_t > 6.0:
 			_titem_end(false, "handoff timeout")
 		return
-	if not _allowed(br) or (gun_state != 0 and not _gun_held_free()) or bool(im.get("moving")) or cuffed:
+	if not _allowed(br) or (gun_state != 0 and not _gun_held_free()) or (im != null and bool(im.get("moving"))) or cuffed:
 		_titem_end(true, "not allowed any more")       # the game changed turns (or is busy): it goes back
 		return
 	_item_hold_apply(hh, par)
@@ -269,7 +276,7 @@ func _titem_use(br: Node) -> void:
 		if ii != null:
 			ii.set("moving", false)                    # the game's own glide of the item stops: your hand keeps it until it is taken
 		item_handoff = true
-		item_t = 0.0
+		handoff_t = 0.0                            # (iteration 40) not item_t: resetting it re-ran the glide from the table into the hand
 		return
 	_titem_end(false, "used")
 
@@ -289,6 +296,7 @@ func _titem_end(restore: bool, why: String) -> void:
 	_med_reset()
 	_phone_reset()
 	_adr_reset()
+	_beer_tab_reset()
 	var par := item_node
 	if par != null and is_instance_valid(par) and not par.is_queued_for_deletion() and restore:
 		par.transform = item_home
@@ -331,7 +339,7 @@ func _rit_tick(delta: float) -> void:
 		"beer_wait":
 			if rit_t >= 1.6:
 				rit = ""
-				var ii = interaction.get("itemInteraction")
+				var ii = _ii()
 				var rm = ii.get("roundManager") if ii != null else null
 				if rit_final and rm != null:
 					if _gun_held_free():

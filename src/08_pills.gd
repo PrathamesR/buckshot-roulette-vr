@@ -87,23 +87,7 @@ func _pill_pick(hh: Hand) -> void:
 	_pill_prompt(true)
 	print("VRBoot: picked up the pill bottle with the ", hh.side, " hand")
 
-func _pill_held() -> void:
-	var hh := pill_hand
-	if hh == null or not is_instance_valid(pill_prop):
-		_pill_reset()
-		return
-	if not hh.was_active or not (hh.grip_sq or hh.trigger_down):
-		_pill_release()
-		return
-	pill_prop.global_transform = hh.grip.global_transform * pill_grab
-	var ws := world_scale
-	var mouth := xr_cam.global_transform * (PILL_MOUTH * ws)
-	var d := mouth.distance_to(pill_prop.global_transform * pill_center)
-	if d < PILL_EAT_M * ws:
-		_pill_eat(hh)
-	elif d < 0.35 * ws and t_alive - pill_tick > 0.12:
-		pill_tick = t_alive
-		hh.grip.trigger_haptic_pulse("haptic", 0.0, 0.15 + 0.35 * (1.0 - d / (0.35 * ws)), 0.03, 0.0)
+# (iteration 91) _pill_held (the bottle in your hand: its place in the grip, the cap, the mouth) is in 42_pills.gd (stub in 01_forward.gd).
 
 # Let go anywhere but at your mouth: the bottle goes back on the desk.
 func _pill_release() -> void:

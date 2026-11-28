@@ -46,7 +46,7 @@ func _phone_ready(par: Node3D) -> bool:
 		return true
 	var pv := par.get_node_or_null("burner phone pivot") as Node3D
 	var mgr: Node = cur_scene.find_child("burner phone manager", true, false) if cur_scene != null else null
-	if pv == null or mgr == null or not mgr.has_method("SendDialogue"):
+	if pv == null or ((mgr == null or not mgr.has_method("SendDialogue")) and not _in_mp_match()):
 		return false
 	phone_pivot = pv
 	phone_rest = pv.rotation
@@ -168,6 +168,8 @@ func _rit_phone_tick(hh: Hand, par: Node3D, delta: float) -> int:
 			phone_state = 2
 			phone_ra = 0.0
 			_tut_done("phone_ear")
+			if _in_mp_match():
+				_mpi_commit()                              # (iteration 51) multiplayer: the game's use request now; its message comes with the screen
 			if phone_ui != null and is_instance_valid(phone_ui):
 				phone_ui.visible = false
 			if phone_ui2 != null and is_instance_valid(phone_ui2):
@@ -191,7 +193,8 @@ func _rit_phone_tick(hh: Hand, par: Node3D, delta: float) -> int:
 func _phone_finish(hh: Hand, par: Node3D) -> int:
 	if not phone_sent:
 		phone_sent = true
-		phone_mgr.call("SendDialogue")
+		if phone_mgr != null and is_instance_valid(phone_mgr):
+			phone_mgr.call("SendDialogue")
 	var ws := world_scale
 	var lid: Node3D = null
 	if phone_pivot != null and is_instance_valid(phone_pivot):

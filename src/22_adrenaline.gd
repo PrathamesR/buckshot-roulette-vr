@@ -2,7 +2,9 @@
 # (Part of the Buckshot Roulette VR mod. Chain position 22: this file extends 21_map_dump.gd; see src/README.md.)
 extends "21_map_dump.gd"
 
-const ADR_NEAR_M := 0.09                           # the needle tip this close (real metres) to your other forearm...
+const ADR_NEAR_M := 0.14                           # the needle tip this close (real metres) to your other forearm... (iteration 137: was 0.09; the controllers bumped and the grip slipped: "put back" 4 times before one went in)
+
+const ADR_AIM_DOT := 0.3                           # (iteration 137) ...with the needle pointing at it within ~72 degrees (was 0.5, 60 degrees)
 
 const ADR_ARM_OFF := 0.10                          # ...(the forearm is this far behind the controller's grip)
 
@@ -10,21 +12,26 @@ const ADR_JAB_V := 0.6                             # ...and moving towards it at
 
 const ADR_DWELL_S := 0.7
 
-const ADR_HIT_S := 3.42                            # the game's own timings after the injection: the pulse effect...
+const ADR_HIT_S := 0.5                             # after the injection: the pulse effect and the move to the table...
 
-const ADR_STEAL_S := 5.5                           # ...and the dealer's items open for stealing
+const ADR_STEAL_S := 0.5                           # ...and the dealer's items open for stealing (iteration 43: was the game's own 3.42 / 5.5 s,
+                                                   # which waits for its flat-screen animation that VR does not show)
 
-const ADR_CAP_GRAB_M := 0.05                       # the other hand's reach (real metres) to the syringe's cap (iteration 33)
+const ADR_CAP_GRAB_M := 0.12                       # the other hand's reach (real metres) to the syringe's cap (iteration 33). (137) was 0.05: the controllers bumped first
 
 const ADR_CAP_PULL_M := 0.07                       # the cap pulled this far (real metres) off the needle end is off
 
 const ADR_ARM_BOX := 0.05                          # the framed spot on the forearm: half the size of the frame (real metres)
 
-const ADR_STUCK_S := 3.4                           # the syringe stays stuck in the arm this long (until the pulse)
+const ADR_STUCK_S := 1.2                           # the syringe stays stuck in the arm this long (iteration 43: 3.4)
 
 const ADR_TP_FRAC := 0.55                          # at the pulse your head moves this share of the way to the dealer's items
 
 const ADR_TP_MAX_S := 20.0                         # ...and is back in the seat at the latest after this long
+
+const ADR_GLIDE_S := 0.45                          # (iteration 43) the move there and back is a quick glide, not a jump
+
+const ADR_CAP_FLICK_V := 1.4                       # (iteration 43) a flicked-off cap flies off the needle this fast (real m/s)
 
 var adr_local: Array = []            # the syringe's needle tip and direction in its own space
 
@@ -50,6 +57,10 @@ var adr_tp_t := 0.0
 
 var adr_tp_seen := false
 
+var adr_tp_home := Vector3.ZERO      # (iteration 137) the rig before the move to the middle of the table
+
+var adr_tp_home_ok := false
+
 var adr_cap: MeshInstance3D = null  # (iteration 33) the syringe's cap...
 
 var adr_cap_rest := Transform3D.IDENTITY
@@ -61,6 +72,10 @@ var adr_cap_hand: Hand = null
 var adr_cap_rel := Transform3D.IDENTITY
 
 var adr_cap_down := true
+
+var adr_glide := Vector3.ZERO       # (iteration 43) the rest of the move to (or from) the table, done over ADR_GLIDE_S
+
+var adr_glide_t := -1.0             # < 0: no glide
 
 # ---- adrenaline (iteration 29): jab the needle into your own other forearm - it stays stuck there ---------------------------
 # The needle end is where the game's `adrenaline cap` sits. The spot on the free forearm is framed. Tip in the frame and either
@@ -89,7 +104,7 @@ func _adr_ready(par: Node3D) -> bool:
 	return true
 
 # (iteration 33) The cap on the needle comes off first: squeeze the other hand next to it and pull it off the needle end.
-func _adr_cap_tick(h2: Hand, par: Node3D) -> int:
+func _adr_cap_tick(hh: Hand, h2: Hand, par: Node3D) -> int:
 	var ws := world_scale
 	if adr_cap == null or not is_instance_valid(adr_cap):
 		var cp := par.get_node_or_null("adrenaline cap") as MeshInstance3D
@@ -105,11 +120,18 @@ func _adr_cap_tick(h2: Hand, par: Node3D) -> int:
 	adr_cap_down = sq
 	var reach := h2.grip.global_transform * (Vector3(0.0, 0.0, -0.05) * ws)
 	if adr_cap_state == 0:
-		_hint_tut("adr_cap", "TAKE THE CAP OFF\nWITH YOUR OTHER HAND", _item_ref(par) + Vector3.UP * (0.13 * ws), TUT_LONG_K)
+		_hint_tut("adr_cap", "TAKE THE CAP OFF\nOR FLICK IT OFF", _item_ref(par) + Vector3.UP * (0.13 * ws), TUT_LONG_K)
+		if item_t >= FLICK_HOLD_S and _flicked(hh) and adr_local.size() == 2:
+			# (iteration 43) a flick of the syringe hand throws the cap off the needle end
+			var ax: Vector3 = (par.global_transform.basis * (adr_local[1] as Vector3)).normalized()
+			_tut_done("adr_cap")
+			_adr_cap_off(ax * (ADR_CAP_FLICK_V * ws) + Vector3.UP * (0.3 * ws), hh)
+			print("VRBoot: syringe cap flicked off - the needle is bare")
+			return 0
 		if not h2.holding:
 			var cc: Vector3 = adr_cap.global_transform * adr_cap.mesh.get_aabb().get_center()
 			var dd := reach.distance_to(cc)
-			if dd <= ADR_CAP_GRAB_M * ws * 2.0:
+			if dd <= ADR_CAP_GRAB_M * ws * 1.5:
 				var bx := _node_world_aabb(adr_cap, true)
 				if bx.size.x >= 0.0:
 					poke_boxes.append(bx)          # frame it: it can be taken off
@@ -135,17 +157,21 @@ func _adr_cap_tick(h2: Hand, par: Node3D) -> int:
 	adr_cap.global_transform = h2.grip.global_transform * adr_cap_rel
 	var rest_p: Vector3 = par.global_transform * adr_cap_rest.origin
 	if adr_cap.global_position.distance_to(rest_p) >= ADR_CAP_PULL_M * ws:
-		var c := _fx_clone_visual(adr_cap)         # the cap falls away
-		adr_cap.visible = false
-		_fx_fall(c, Vector3(randf_range(-0.2, 0.2), 0.3, randf_range(-0.2, 0.2)) * ws, Vector3(randf_range(-6.0, 6.0), randf_range(-6.0, 6.0), randf_range(-6.0, 6.0)), item_floor_y, 1.6, true)
-		adr_cap_state = 2
 		h2.holding = false
 		if rit_hand2 == h2:
 			rit_hand2 = null
 		adr_cap_hand = null
-		h2.grip.trigger_haptic_pulse("haptic", 0.0, 0.6, 0.1, 0.0)
+		_adr_cap_off(Vector3(randf_range(-0.2, 0.2), 0.3, randf_range(-0.2, 0.2)) * ws, h2)
 		print("VRBoot: syringe cap off - the needle is bare")
 	return 0
+
+# The cap leaves the needle (pulled or flicked) and falls away.
+func _adr_cap_off(vel: Vector3, buzz: Hand) -> void:
+	var c := _fx_clone_visual(adr_cap)
+	adr_cap.visible = false
+	_fx_fall(c, vel, Vector3(randf_range(-6.0, 6.0), randf_range(-6.0, 6.0), randf_range(-6.0, 6.0)), item_floor_y, 1.6, true)
+	adr_cap_state = 2
+	buzz.grip.trigger_haptic_pulse("haptic", 0.0, 0.6, 0.1, 0.0)
 
 func _adr_reset() -> void:
 	if adr_cap != null and is_instance_valid(adr_cap) and not adr_cap.is_queued_for_deletion():
@@ -165,7 +191,7 @@ func _rit_adr_tick(hh: Hand, par: Node3D, delta: float) -> int:
 	if h2 == null or not h2.was_active or not _adr_ready(par):
 		return 2
 	if adr_cap_state < 2:
-		return _adr_cap_tick(h2, par)
+		return _adr_cap_tick(hh, h2, par)
 	var ws := world_scale
 	var pxf := par.global_transform
 	var tip: Vector3 = pxf * (adr_local[0] as Vector3)
@@ -181,7 +207,7 @@ func _rit_adr_tick(hh: Hand, par: Node3D, delta: float) -> int:
 	poke_boxes.append(AABB(arm - e, e * 2.0))                                              # frame it: that is where it goes
 	var to := arm - tip
 	var dist := to.length()
-	var near := dist > 0.0001 and dist <= ADR_NEAR_M * ws and axis.dot(to / dist) >= 0.5
+	var near := dist > 0.0001 and dist <= ADR_NEAR_M * ws and axis.dot(to / dist) >= ADR_AIM_DOT
 	if near:
 		if not adr_buzz:
 			adr_buzz = true
@@ -195,8 +221,8 @@ func _rit_adr_tick(hh: Hand, par: Node3D, delta: float) -> int:
 	return 0
 
 func _adr_finish(hh: Hand, h2: Hand, par: Node3D, tip: Vector3, arm: Vector3) -> int:
-	var ii = interaction.get("itemInteraction")
-	if ii == null:
+	var ii = _ii()
+	if ii == null and not _in_mp_match():
 		return 2
 	var stuck := _fx_clone_visual(par)                # (it stays in the arm: the real one is used up)
 	if not _titem_consume(par, "adrenaline", false):
@@ -207,12 +233,15 @@ func _adr_finish(hh: Hand, h2: Hand, par: Node3D, tip: Vector3, arm: Vector3) ->
 	adr_stuck_hand = h2
 	adr_stuck_rel = h2.grip.global_transform.affine_inverse() * stuck.global_transform
 	adr_stuck_t = 0.0
-	var snd = ii.get("sound_use_adrenaline")
+	var snd = ii.get("sound_use_adrenaline") if ii != null else null
 	if snd is AudioStream:
 		_fx_play(snd)
 	hh.grip.trigger_haptic_pulse("haptic", 0.0, 0.8, 0.2, 0.0)
 	h2.grip.trigger_haptic_pulse("haptic", 0.0, 1.0, 0.4, 0.0)
 	_titem_end(false, "injected")
+	if _in_mp_match():
+		print("VRBoot: [mp] adrenaline injected into the other arm - the game lets you steal now")
+		return 1                                       # (iteration 51) the game's own stealing follows (no move to the table's middle)
 	get_tree().create_timer(ADR_HIT_S).timeout.connect(_adr_hit)
 	get_tree().create_timer(ADR_STEAL_S).timeout.connect(_adr_steal)
 	print("VRBoot: adrenaline injected into the other arm")
@@ -270,7 +299,9 @@ func _adr_tp_begin() -> void:
 	d.y = 0.0
 	if d.length() < 0.2 * world_scale:
 		return
-	origin.global_position += d
+	adr_tp_home = origin.global_position + adr_glide    # (iteration 137) where the rig was (plus any glide still under way): you go back exactly there
+	adr_tp_home_ok = true
+	_adr_glide_start(d)
 	adr_tp_on = true
 	adr_tp_t = 0.0
 	var ii = interaction.get("itemInteraction") if interaction != null and is_instance_valid(interaction) else null
@@ -284,13 +315,49 @@ func _adr_tp_end(why: String) -> void:
 	adr_tp_on = false
 	walk_off = Vector3.ZERO
 	if xr_cam != null and is_instance_valid(xr_cam) and origin != null:
-		_place_origin(true)
+		var d: Vector3
+		if adr_tp_home_ok and why != "left the game":          # (out of the match: re-seat as before)
+			# (iteration 137) The user: "the adrenaline doesn't place me in the same location after I come back, farther back than the original". It re-seated
+			# you (_place_origin: your head NOW onto the seat), and you are leaning in to take the dealer's item then: sitting up again put you behind. Now
+			# the rig goes back to where it was before the move, so the same real spot is the same place again.
+			d = adr_tp_home - origin.global_position
+		else:
+			var was := origin.global_position
+			_place_origin(true)
+			d = origin.global_position - was
+			origin.global_position = was
+		adr_tp_home_ok = false
+		adr_glide = Vector3.ZERO                               # (a glide there that has not ended yet is dropped)
+		_adr_glide_start(d)
 	print("VRBoot: back in your seat (", why, ")")
+
+# (iteration 43) Move the player by d over ADR_GLIDE_S (eased) instead of in one frame.
+func _adr_glide_start(d: Vector3) -> void:
+	adr_glide = d
+	adr_glide_t = 0.0
+
+func _adr_glide_tick(delta: float) -> void:
+	if adr_glide_t < 0.0 or origin == null:
+		return
+	var f0 := smoothstep(0.0, 1.0, clampf(adr_glide_t / ADR_GLIDE_S, 0.0, 1.0))
+	adr_glide_t += delta
+	var f1 := smoothstep(0.0, 1.0, clampf(adr_glide_t / ADR_GLIDE_S, 0.0, 1.0))
+	var tot := adr_glide / maxf(1.0 - f0, 0.0001)          # (adr_glide is what is left)
+	var st := tot * (f1 - f0)
+	origin.global_position += st
+	adr_glide -= st
+	_sync_walk_off()
+	if f1 >= 1.0:
+		origin.global_position += adr_glide
+		adr_glide = Vector3.ZERO
+		adr_glide_t = -1.0
+		_sync_walk_off()
 
 # ---- stealing from the dealer by hand (iteration 29) ------------------------------------------------------------------------
 # The dealer's items stay where they are (they are not brought to you). `steal_on` = the game lets you take one right now.
 func _steal_update(_im: Node, delta: float) -> void:
 	_adr_stuck_tick(delta)
+	_adr_glide_tick(delta)
 	var ii = interaction.get("itemInteraction") if interaction != null and is_instance_valid(interaction) else null
 	if ii == null or not is_instance_valid(ii):
 		steal_on = false
@@ -323,7 +390,7 @@ func _is_stolen(ind: Node) -> bool:
 
 # What the game does around a stolen item it is used up by hand (PickupItemFromTable + InteractWith, without the animation).
 func _steal_consume(par: Node3D, iname: String, toss: bool) -> bool:
-	var ii = interaction.get("itemInteraction")
+	var ii = _ii()
 	if ii == null:
 		return false
 	var rm = ii.get("roundManager")

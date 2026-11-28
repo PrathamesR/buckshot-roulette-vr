@@ -10,11 +10,13 @@ const MAG_LENS_R := 0.80                           # the clear part of the lens,
 
 const MAG_SEE_S := 0.7                             # the shell seen through the glass this long: you have looked, the glass is spent
 
+const MAG_SND_FROM := 0.6                         # (iteration 68) "player use magnifier1": silent until 0.65 s, the smash there
 const MAG_SHELL_M := 0.11                          # the shell magnified in the glass is about this long (real metres)
+const MAG_SHELL_SP_K := 0.8                          # (iteration 85) single player: the shell in the glass looked too big, 20 % smaller (a match keeps its size, it follows the smaller glass)
 
-const MAG_SMASH_V := 0.6                           # a downward stroke at least this fast (real m/s)...
+const MAG_SMASH_V := 1.1                           # (iteration 40, was 0.6) a downward stroke at least this fast (real m/s, the fastest of the last moment)...
 
-const MAG_SMASH_NEAR_M := 0.09                     # ...with the glass this close to the table breaks it
+const MAG_SMASH_NEAR_M := 0.015                    # (iteration 40, was 0.09) ...that really hits the table (lowest point this close to it) breaks it
 
 const MAG_ANIM_OFF := Vector3(0.148208, -0.804758, 0.0)           # the game's animation props -> the table item's own space
 
@@ -93,6 +95,7 @@ var mag_mats: Array = []
 
 var mag_shell := ""                 # "live" / "blank": which shell mag_view shows
 
+var mag_size_k := 1.0             # (iteration 67) multiplayer: the glass is the single-player one made this much smaller
 var mag_long := 0.1                 # the model's longest side and its middle (model units)
 
 var mag_center := Vector3.ZERO
@@ -106,6 +109,8 @@ var mag_prev_ref := Vector3.ZERO
 var mag_vel := Vector3.ZERO
 
 var mag_vel_ok := false
+
+var mag_peak_v := 0.0               # (iteration 40) the fastest downward speed of the last moment (decays), so the hit counts the swing, not the stop
 
 var mag_shader: Shader = null
 
@@ -130,11 +135,13 @@ func _rit_mag_tick(hh: Hand, par: Node3D, delta: float) -> int:
 	var ref := _item_ref(par)
 	var gun_ok: bool = (gun_state == 0 or _gun_held_free()) and gun_main != null and is_instance_valid(gun_main) \
 		and not (gun_state == 0 and not gun_main.visible)
-	var ii = interaction.get("itemInteraction")
+	var ii = _ii()
 	var rm = ii.get("roundManager") if ii != null else null
 	var seq = rm.get("shellSpawner").get("sequenceArray") if rm != null else null
+	if _in_mp_match():
+		seq = [mpi_shell] if mpi_shell != "" else null    # (iteration 51) multiplayer: the shell the host told us after the use request
 	var seq_ok: bool = (seq is Array) and not seq.is_empty() and xr_cam != null and is_instance_valid(xr_cam)
-	if mag_stage == 0 and not (gun_ok and seq_ok):
+	if mag_stage == 0 and not (gun_ok and (seq_ok or _in_mp_match())):
 		return 2
 	var pxf := par.global_transform
 	var ty := _item_table_y()
@@ -144,14 +151,17 @@ func _rit_mag_tick(hh: Hand, par: Node3D, delta: float) -> int:
 		mag_vel_ok = true
 	mag_vel = mag_vel.lerp((ref - mag_prev_ref) / maxf(delta, 0.0001), 1.0 - exp(-delta * 25.0))
 	mag_prev_ref = ref
+	mag_peak_v = maxf(-mag_vel.y, mag_peak_v * exp(-delta * 6.0))
 	if mag_stage == 0:
 		# the whole glass: nothing to see through it yet. It has to be broken first: a downward stroke onto the table.
 		_hint_tut("mag_break", "BREAK THE GLASS", ref + Vector3.UP * (0.13 * ws))
 		var low := INF
 		for i in 8:
 			low = minf(low, (pxf * item_loc.get_endpoint(i)).y)
-		if low <= ty + MAG_SMASH_NEAR_M * ws and mag_vel.y < -MAG_SMASH_V * ws:
+		if low <= ty + MAG_SMASH_NEAR_M * ws and mag_peak_v >= MAG_SMASH_V * ws:
 			_mag_break(hh, par, ref, maxf(ty, low))
+			if _in_mp_match():
+				_mpi_commit()                          # (iteration 51) multiplayer: the use request; the shell shows once the host answers
 		return 0
 	# broken: the shell in the open breech shows through what is left of the glass (for MAG_LIFE_S seconds)
 	mag_life_t += delta
@@ -220,9 +230,10 @@ func _mag_break(hh: Hand, par: Node3D, ref: Vector3, floor_y: float) -> void:
 	var upv := (pxf.basis * Vector3(0.0, 1.0, 0.0)).normalized()
 	_fx_shatter(lc + upv * (lr * 0.6), ln, lr * 0.45, ref, floor_y)      # the part of the glass that is missing flies off
 	var snd := _anim_stream("player use magnifier", "magnifier")
+	var from := MAG_SND_FROM if snd != null else 0.0   # (iteration 68) the clip's first 0.6 s are silence before the smash
 	if snd == null:
 		snd = _anim_stream("player use magnifier", "crack")
-	_fx_play(snd)
+	_fx_play(snd, -2.0, from)
 	hh.grip.trigger_haptic_pulse("haptic", 0.0, 1.0, 0.2, 0.0)
 	print("VRBoot: magnifying glass smashed on the table", " - the game's broken glass is in the hand now" if swapped else "")
 
@@ -230,7 +241,10 @@ func _mag_break(hh: Hand, par: Node3D, ref: Vector3, floor_y: float) -> void:
 func _mag_swap(par: Node3D) -> bool:
 	var src: MeshInstance3D = null
 	if cur_scene != null:
-		src = cur_scene.find_child("magnifying glass broken", true, false) as MeshInstance3D
+		# (iteration 54) multiplayer: the single-player broken glass (read from its scene, 39) - the multiplayer one is another model
+		src = cur_scene.get_node_or_null("VRBootSPKit/magnifying glass broken") as MeshInstance3D
+		if src == null:
+			src = cur_scene.find_child("magnifying glass broken", true, false) as MeshInstance3D
 	if src == null or src.mesh == null:
 		return false
 	var lens := par.get_node_or_null("magnifying glass lens") as MeshInstance3D
@@ -442,13 +456,17 @@ func _mag_view_hide() -> void:
 	if mag_view != null and is_instance_valid(mag_view):
 		mag_view.visible = false
 
+# How long the shell is drawn in the glass (real metres).
+func _mag_shell_len() -> float:
+	return MAG_SHELL_M * mag_size_k * (1.0 if _in_mp_match() else MAG_SHELL_SP_K)
+
 func _mag_view_update(shell: String, breech: Vector3, lens_c: Vector3, lens_n: Vector3, lens_r: float, delta: float, \
 		lens_u := Vector3.ZERO, lens_v := Vector3.ZERO) -> void:
 	if mag_view == null or not is_instance_valid(mag_view) or mag_shell != shell:
 		_mag_view_make(shell)
 	mag_spin = fmod(mag_spin + delta * 2.2, TAU)
 	var gb := _gun_xf().basis.orthonormalized()
-	var sc := (MAG_SHELL_M * world_scale) / mag_long
+	var sc := (_mag_shell_len() * world_scale) / mag_long
 	var bs := gb * Basis(Vector3.UP, mag_spin) * mag_orient * Basis.from_scale(Vector3.ONE * sc)
 	mag_view.global_transform = Transform3D(bs, breech - bs * mag_center)
 	mag_view.visible = true
@@ -469,6 +487,7 @@ func _mag_reset() -> void:
 	mag_seen = false
 	mag_seen_t = 0.0
 	mag_vel_ok = false
+	mag_peak_v = 0.0
 	for n in mag_hidden.keys():
 		if is_instance_valid(n) and not (n as Node).is_queued_for_deletion():
 			(n as VisualInstance3D).layers = int(mag_hidden[n])

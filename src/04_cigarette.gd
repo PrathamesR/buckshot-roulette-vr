@@ -34,7 +34,7 @@ var cig_smoke: CPUParticles3D = null
 
 var smoke_tex: Texture2D = null
 
-var cig_pk_state := 0               # 0 pack closed, 1 open (a cigarette sticks out), 2 the other hand holds the cigarette
+# (cig_pk_state is declared in 00_core.gd: the hand shapes read it)
 
 var cig_pk_lid: Node3D = null
 
@@ -58,7 +58,7 @@ func _cig_pack_ready(par: Node3D) -> bool:
 		return false
 	cig_pk_lid = lid
 	cig_pk_cig = cg
-	cig_pk_rest = {"lid": lid.rotation, "pos": cg.position, "rot": cg.rotation, "vis": cg.visible}
+	cig_pk_rest = {"lid": lid.rotation, "pos": cg.position, "rot": cg.rotation, "scl": cg.scale, "vis": cg.visible}   # (137) the scale too: see _cig_pack_reset
 	cig_pk_state = 0
 	cig_pk_anim = 0.0
 	cig_pk_down = false
@@ -70,6 +70,7 @@ func _cig_pack_reset() -> void:
 	if cig_pk_cig != null and is_instance_valid(cig_pk_cig) and cig_pk_rest.has("pos"):
 		cig_pk_cig.position = cig_pk_rest["pos"]
 		cig_pk_cig.rotation = cig_pk_rest["rot"]
+		cig_pk_cig.scale = cig_pk_rest["scl"]        # (iteration 137) held in the other hand it took the hand's item scale: put back it stayed longer and stuck out of the shut pack
 		cig_pk_cig.visible = bool(cig_pk_rest["vis"])
 	cig_pk_lid = null
 	cig_pk_cig = null
@@ -86,6 +87,7 @@ func _cig_pack_anim(delta: float) -> void:
 		var p0: Vector3 = cig_pk_rest["pos"]
 		cig_pk_cig.position = Vector3(p0.x, p0.y, lerpf(p0.z, CIG_PEEK_Z, smoothstep(0.10, 0.45, cig_pk_anim)))
 		cig_pk_cig.rotation = cig_pk_rest["rot"]
+		cig_pk_cig.scale = cig_pk_rest["scl"]        # (137) back in the pack from the hand: its own size again
 
 # The cigarette in the other hand: its filter end at the fingertips, pointing forward. Returns where its filter end is.
 # (iteration 37) The model's long axis: x = the filter end's own y, y = +1 when the burning end lies towards +y, else -1.
@@ -113,17 +115,31 @@ func _cig_axis(cg: Node3D) -> Vector2:
 
 # The cigarette in the other hand, the way it is held: the filter end in the fist, the rest sticking out of the front of the fist
 # forward and a little up (before iteration 37 it was the other way round: the burning end in the hand). Returns where the filter is.
+# (iteration 43) Held the way people hold one: between the index and middle fingers (hand shape "cig", the other two fingers
+# curled), near the filter end, the filter a little out on the palm side and the rest out of the back of the hand, slanting
+# forward. You smoke it by bringing the palm to your mouth. (37-42: the filter in the fist, the rest out of its front.)
+const CIG_V_POINT := Vector3(0.028, 0.006, -0.090)   # between the two fingers (right hand, grip frame, real metres; x mirrored left; iteration 73: measured on the "cig" shape, see tools/bake_hands.gd)
+
+const CIG_V_DIR := Vector3(0.77, -0.64, -0.40)         # filter -> burning end (right hand: through the gap between the two fingers, out of the back of the hand)
+
+const CIG_V_FILTER_M := 0.02                          # the filter end sticks out this far on the palm side
+
 func _cig_hold_apply(h2: Hand) -> Vector3:
 	var ws := world_scale
 	var gx := h2.grip.global_transform
 	var gb := gx.basis.orthonormalized()
 	var ax := _cig_axis(cig_pk_cig)
-	var dirv := (-gb.z + gb.y * 0.45).normalized()
+	var sx := 1.0 if h2.side == "right" else -1.0
+	var dloc := CIG_V_DIR.normalized()
+	dloc.x *= sx
+	var dirv := gb * dloc
 	var yb := dirv * ax.y
-	var xb := (gb.x - yb * gb.x.dot(yb)).normalized()
+	var xb := (gb.y - yb * gb.y.dot(yb)).normalized()
 	var zb := xb.cross(yb).normalized()
 	var bs := Basis(xb, yb, zb) * Basis.from_scale(item_scale)
-	var filt := gx.origin + gb * (Vector3(0.0, 0.012, -0.012) * ws)
+	var pt := CIG_V_POINT
+	pt.x *= sx
+	var filt := gx.origin + gb * ((pt - dloc * CIG_V_FILTER_M) * ws)
 	cig_pk_cig.global_transform = Transform3D(bs, filt - bs * Vector3(0.0, ax.x, 0.0))
 	return filt
 
@@ -201,7 +217,15 @@ func _rit_cig_tick(hh: Hand, par: Node3D, delta: float) -> int:
 	return 0
 
 func _cig_finish(hh: Hand, par: Node3D, pack: bool) -> int:
-	var ii = interaction.get("itemInteraction")
+	if _in_mp_match():
+		# (iteration 51) multiplayer: the game's own use request (the host heals); the cigarette burns in your mouth as in single player
+		if pack and cig_pk_cig != null and is_instance_valid(cig_pk_cig):
+			cig_pk_cig.visible = false
+		var r := _mpi_used(hh, par, "cigarettes", pack, "smoked")
+		if r == 1:
+			_cig_light()
+		return r
+	var ii = _ii()
 	var rm = ii.get("roundManager") if ii != null else null
 	if rm == null:
 		return 2
@@ -221,6 +245,7 @@ func _cig_finish(hh: Hand, par: Node3D, pack: bool) -> int:
 	hh.grip.trigger_haptic_pulse("haptic", 0.0, 0.5, 0.12, 0.0)
 	_titem_end(false, "smoked")
 	_cig_light()
+	_fx_play(_anim_stream("player use cigarettes", "cigarettes"))    # (iteration 106) the game's own clip of lighting it (it was silent before)
 	get_tree().create_timer(2.0).timeout.connect(_perm_back)   # the health display of the game takes a moment
 	print("VRBoot: cigarette in the mouth - healed now, it burns for ", CIG_BURN_S, " s")
 	return 1
@@ -339,7 +364,7 @@ func _cig_free() -> void:
 func _cig_update(delta: float) -> void:
 	if cig_t < 0.0:
 		return
-	if cig_root == null or not is_instance_valid(cig_root) or xr_cam == null or not is_instance_valid(xr_cam) or not _in_main_scene():
+	if cig_root == null or not is_instance_valid(cig_root) or xr_cam == null or not is_instance_valid(xr_cam) or not (_in_main_scene() or _in_mp_match()):
 		_cig_free()
 		return
 	cig_t += delta

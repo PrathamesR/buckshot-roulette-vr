@@ -24,15 +24,11 @@ var med_pillnode: MeshInstance3D = null  # ...the pill flying to / lying in the 
 
 var med_rest := {}
 
-var med_state := 0                   # 0 strip in the box, 1 strip out, 2 the pill flies to the other hand, 3 the pill is in that hand
-
 var med_p := 0.0                     # how far the strip is out (0..1)
 
 var med_auto := false                # the strip slides out by itself (a flick)
 
 var med_anim := 0.0
-
-var med_hand: Hand = null            # the hand that pulls the strip / holds the pill
 
 var med_down := true
 
@@ -246,7 +242,12 @@ func _rit_med_tick(hh: Hand, par: Node3D, delta: float) -> int:
 	return 0
 
 func _med_finish(hh: Hand, par: Node3D) -> int:
-	var ii = interaction.get("itemInteraction")
+	if _in_mp_match():
+		if med_pillnode != null and is_instance_valid(med_pillnode):
+			med_pillnode.queue_free()
+		med_pillnode = null
+		return _mpi_used(hh, par, "expired medicine", true, "swallowed")   # (iteration 51) the host heals or hurts
+	var ii = _ii()
 	var med = ii.get("medicine") if ii != null else null
 	if med == null:
 		return 2
